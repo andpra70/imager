@@ -22,6 +22,7 @@ import {
 } from "../lib/nodePreviewSettings";
 import sampleGraph from "../data/sample.json";
 import {
+  clearProjectNameFromUrl,
   getProjectNameFromUrl,
   listGraphProjectSummaries,
   loadGraphProject,
@@ -29,6 +30,8 @@ import {
   setProjectNameInUrl,
   UNTITLED_PROJECT_NAME,
 } from "../models/graphProject";
+import { loadGraphWithVfs, saveGraphToVfsSelection, saveGraphWithVfs } from "../services/vfsGraphStorage";
+import type { VfsSelection } from "../models/vfs";
 
 const GRAPH_STORAGE_KEY = "plotterfun.graph";
 const AUTO_SAVE_INTERVAL_MS = 60_000;
@@ -98,6 +101,14 @@ interface SerializedGraph {
   config?: Record<string, unknown>;
   extra?: Record<string, unknown>;
   version?: number;
+}
+
+function isSerializedGraph(value: unknown): value is SerializedGraph {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const graph = value as SerializedGraph;
+  return (!graph.nodes || Array.isArray(graph.nodes))
+    && (!graph.links || Array.isArray(graph.links))
+    && (!graph.groups || Array.isArray(graph.groups));
 }
 
 interface SerializedViewportState {
@@ -170,6 +181,7 @@ function GraphEditor() {
   const [previewWidthValue, setPreviewWidthValue] = useState(getPreviewWidth());
   const [paletteOpen, setPaletteOpen] = useState(true);
   const [projectName, setProjectName] = useState(() => getProjectNameFromUrl() || UNTITLED_PROJECT_NAME);
+  const [currentVfsFile, setCurrentVfsFile] = useState<VfsSelection | null>(null);
   const [layoutSpacing, setLayoutSpacing] = useState(getSavedLayoutSpacing);
   const [availableProjects, setAvailableProjects] = useState<ReturnType<typeof listGraphProjectSummaries> | null>(null);
   const [statusMessage, setStatusMessage] = useState(
@@ -392,6 +404,7 @@ function GraphEditor() {
       return false;
     }
     loadGraphFromData(project.graph, `Progetto “${project.name}” caricato.`);
+    setCurrentVfsFile(null);
     setProjectName(project.name);
     setProjectNameInUrl(project.name);
     document.title = `${project.name} · Plotterfun`;
@@ -401,6 +414,60 @@ function GraphEditor() {
 
   const loadGraph = () => {
     setAvailableProjects(listGraphProjectSummaries());
+  };
+
+  const saveGraphAsToVfs = async () => {
+    const serialized = serializeGraphWithViewport();
+    if (!serialized) return;
+    const safeProjectName = projectName.replace(/[^a-z0-9_-]+/gi, "-").replace(/^-|-$/g, "") || "plotterfun-graph";
+    try {
+      const selection = await saveGraphWithVfs(JSON.stringify(serialized, null, 2), `${safeProjectName}.json`);
+      if (!selection) return;
+      setCurrentVfsFile(selection);
+      const savedName = selection.name.replace(/\.json$/i, "") || projectName;
+      setProjectName(savedName);
+      clearProjectNameFromUrl();
+      document.title = `${savedName} · Plotterfun`;
+      setStatusMessage(`Grafo salvato in ${selection.volume === "local" ? "Locale" : "Privato"}: ${selection.path}`);
+    } catch (error) {
+      const details = error instanceof Error ? error.message : String(error);
+      setStatusMessage(`Salvataggio VFS fallito: ${details}`);
+    }
+  };
+
+  const saveGraphToVfs = async () => {
+    if (!currentVfsFile) {
+      await saveGraphAsToVfs();
+      return;
+    }
+    const serialized = serializeGraphWithViewport();
+    if (!serialized) return;
+    try {
+      await saveGraphToVfsSelection(currentVfsFile, JSON.stringify(serialized, null, 2));
+      setStatusMessage(`Grafo salvato: ${currentVfsFile.volume}:/${currentVfsFile.path}`);
+    } catch (error) {
+      const details = error instanceof Error ? error.message : String(error);
+      setStatusMessage(`Salvataggio VFS fallito: ${details}`);
+    }
+  };
+
+  const loadGraphFromVfs = async () => {
+    try {
+      const loaded = await loadGraphWithVfs();
+      if (!loaded) return;
+      if (!isSerializedGraph(loaded.data)) throw new Error("Il file non contiene un grafo Plotterfun valido");
+      loadGraphFromData(loaded.data, `Grafo caricato da ${loaded.selection.volume === "local" ? "Locale" : "Privato"}: ${loaded.selection.path}`);
+      setCurrentVfsFile(loaded.selection);
+      const loadedName = loaded.selection.name.replace(/\.json$/i, "");
+      if (loadedName) {
+        setProjectName(loadedName);
+        clearProjectNameFromUrl();
+        document.title = `${loadedName} · Plotterfun`;
+      }
+    } catch (error) {
+      const details = error instanceof Error ? error.message : String(error);
+      setStatusMessage(`Caricamento VFS fallito: ${details}`);
+    }
   };
 
   const exportGraph = () => {
@@ -467,6 +534,9 @@ function GraphEditor() {
     const actions: Record<EditorCommandId, () => void> = {
       save: saveGraph,
       load: loadGraph,
+      "save-vfs": () => { void saveGraphToVfs(); },
+      "save-vfs-as": () => { void saveGraphAsToVfs(); },
+      "load-vfs": () => { void loadGraphFromVfs(); },
       export: exportGraph,
       import: importGraph,
       fit: fitView,
@@ -575,7 +645,7 @@ function GraphEditor() {
       if (target?.matches("input, textarea, select, [contenteditable='true']")) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
-        saveGraph();
+        void saveGraphToVfs();
       } else if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "x") {
         event.preventDefault();
         cutSelectedNodes();
@@ -597,6 +667,7 @@ function GraphEditor() {
     try {
       const text = await file.text();
       loadGraphFromData(JSON.parse(text) as SerializedGraph, "Graph JSON imported.");
+      setCurrentVfsFile(null);
     } catch {
       setStatusMessage("Imported file is not valid JSON.");
     }
@@ -752,6 +823,7 @@ function GraphEditor() {
         onTogglePalette={() => setPaletteOpen((open) => !open)}
         paletteOpen={paletteOpen}
         projectName={projectName}
+        filePath={currentVfsFile ? `${currentVfsFile.volume}:/${currentVfsFile.path}` : null}
         statusMessage={statusMessage}
       />
       <div className="editor-workspace">

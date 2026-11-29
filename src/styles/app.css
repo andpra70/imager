@@ -306,6 +306,7 @@ body {
 .editor-menu-separator { height: 1px; margin: .3rem; background: var(--panel-border); }
 .editor-submenu { position: relative; }
 .editor-submenu-popover { display: none; left: calc(100% - .2rem); top: -.4rem; max-height: 70vh; overflow-y: auto; border-radius: 10px; }
+.palette-category-popover, .palette-branch-popover { overflow: visible; }
 .editor-submenu:hover > .editor-submenu-popover, .editor-submenu:focus-within > .editor-submenu-popover { display: block; }
 .menu-glyph { color: #f2a65a; font: 700 .66rem/1 monospace; }
 .layout-submenu { min-width: 19rem; }

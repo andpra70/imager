@@ -17,6 +17,8 @@ import {
   BrightnessContrastToolNode,
 } from "./nodes";
 import { AwbToolNode } from "./awb";
+import { floydNodeCtors } from "./floyd";
+import { mosaicNodeCtors } from "./mosaic";
 
 export interface ToolColorsNodeCtors {
   InvertToolNode: NodeCtor;
@@ -35,6 +37,11 @@ export interface ToolColorsNodeCtors {
   LayersToolNode: NodeCtor;
   BrightnessContrastToolNode: NodeCtor;
   AwbToolNode: NodeCtor;
+  FloydToolNode: NodeCtor;
+  FloydCmykToolNode: NodeCtor;
+  FloydCmyk2ToolNode: NodeCtor;
+  FloydStipplingToolNode: NodeCtor;
+  MosaicNodeCtors: Record<string, NodeCtor>;
 }
 
 export function createToolColorsNodeCtors(): ToolColorsNodeCtors {
@@ -55,5 +62,10 @@ export function createToolColorsNodeCtors(): ToolColorsNodeCtors {
     LayersToolNode: LayersToolNode as NodeCtor,
     BrightnessContrastToolNode: BrightnessContrastToolNode as NodeCtor,
     AwbToolNode: AwbToolNode as NodeCtor,
+    FloydToolNode: floydNodeCtors.floyd,
+    FloydCmykToolNode: floydNodeCtors.cmyk,
+    FloydCmyk2ToolNode: floydNodeCtors.cmyk2,
+    FloydStipplingToolNode: floydNodeCtors.stippling,
+    MosaicNodeCtors: mosaicNodeCtors,
   };
 }

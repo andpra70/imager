@@ -1,0 +1,1 @@
+import type{NodeCtor,RegisterNodeTypeFn}from"../../shared";export function registerVectorizerNodes(register:RegisterNodeTypeFn,ctors:Record<string,NodeCtor>){Object.entries(ctors).forEach(([type,ctor])=>register(type,ctor))}

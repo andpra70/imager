@@ -3,6 +3,9 @@ import type { NodePaletteItem } from "./nodePalette";
 export type EditorCommandId =
   | "save"
   | "load"
+  | "save-vfs"
+  | "save-vfs-as"
+  | "load-vfs"
   | "export"
   | "import"
   | "fit"
@@ -52,8 +55,11 @@ export const graphLayoutOptions: GraphLayoutOption[] = [
 ];
 
 export const fileCommands: EditorCommand[] = [
-  { id: "save", label: "Salva grafo", shortcut: "Ctrl+S" },
-  { id: "load", label: "Carica grafo" },
+  { id: "save-vfs", label: "Salva", shortcut: "Ctrl+S" },
+  { id: "save-vfs-as", label: "Salva con nome…" },
+  { id: "load-vfs", label: "Carica da VFS…" },
+  { id: "save", label: "Salva nel browser" },
+  { id: "load", label: "Carica dal browser" },
   { id: "export", label: "Esporta grafo JSON" },
   { id: "import", label: "Importa grafo JSON" },
   { id: "fit", label: "Adatta alla vista", shortcut: "F" },
@@ -76,6 +82,7 @@ const categoryLabels: Record<NodePaletteItem["category"], string> = {
   graphic: "Grafica",
   plotter: "Plotter",
   linesart: "Line Art",
+  vectorizer: "Vectorizer",
   manual: "Manuale",
   opencv: "OpenCV",
   gcode: "GCode",

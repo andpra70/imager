@@ -1,4 +1,5 @@
 import type { NodeCtor, RegisterNodeTypeFn } from "../../shared";
+import { mosaicSpecs } from "./mosaic";
 
 interface ColorToolNodeCtors {
   InvertToolNode: NodeCtor;
@@ -17,6 +18,11 @@ interface ColorToolNodeCtors {
   LayersToolNode: NodeCtor;
   BrightnessContrastToolNode: NodeCtor;
   AwbToolNode: NodeCtor;
+  FloydToolNode: NodeCtor;
+  FloydCmykToolNode: NodeCtor;
+  FloydCmyk2ToolNode: NodeCtor;
+  FloydStipplingToolNode: NodeCtor;
+  MosaicNodeCtors: Record<string, NodeCtor>;
 }
 
 export function registerColorToolNodes(registerNodeType: RegisterNodeTypeFn, ctors: ColorToolNodeCtors) {
@@ -38,4 +44,9 @@ export function registerColorToolNodes(registerNodeType: RegisterNodeTypeFn, cto
   registerNodeType("tools/colors/layers", ctors.LayersToolNode);
   registerNodeType("tools/colors/brightness-contrast", ctors.BrightnessContrastToolNode);
   registerNodeType("tools/colors/AWB", ctors.AwbToolNode);
+  registerNodeType("tools/colors/floyd/floyd", ctors.FloydToolNode);
+  registerNodeType("tools/colors/floyd/cmyk", ctors.FloydCmykToolNode);
+  registerNodeType("tools/colors/floyd/cmyk2", ctors.FloydCmyk2ToolNode);
+  registerNodeType("tools/colors/floyd/stippling", ctors.FloydStipplingToolNode);
+  mosaicSpecs.forEach((spec) => registerNodeType(spec.type, ctors.MosaicNodeCtors[spec.id]));
 }

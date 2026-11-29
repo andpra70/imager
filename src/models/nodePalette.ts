@@ -2,7 +2,7 @@ import { openCvOperationSpecs } from "../lib/nodeRegistrations/tools/opencv/mode
 
 export interface NodePaletteItem {
   type: string;
-  category: "io" | "basic" | "focus" | "colors" | "art" | "artists" | "graphic" | "plotter" | "linesart" | "manual" | "opencv" | "gcode" | "wasm" | "lua" | "ai" | "svg" | "print";
+  category: "io" | "basic" | "focus" | "colors" | "art" | "artists" | "graphic" | "plotter" | "linesart" | "vectorizer" | "manual" | "opencv" | "gcode" | "wasm" | "lua" | "ai" | "svg" | "print";
   glyph: string;
   shortLabel: string;
   tooltip: string;
@@ -17,6 +17,22 @@ export const nodePalette: NodePaletteItem[] = [
     tooltip: `OPENCV/${spec.id.toUpperCase()}: ${spec.description}`,
   })),
   { type: "tools/manual/prepare", category: "manual", glyph: "MAN", shortLabel: "Prepare", tooltip: "MANUAL/PREPARE: prepara una copia artistica da fotografia con reticolo adattivo, landmark, inviluppo, contorni, toni e resa grafite/carboncino/china/fumetto; output image + SVG a layer + modello." },
+  { type: "tools/vectorizer/imagetracer", category: "vectorizer", glyph: "ITR", shortLabel: "ImageTracer", tooltip: "VECTORIZER/IMAGETRACER: vettorizzazione raster a colori tramite ImageTracerJS." },
+  { type: "tools/vectorizer/quadtree", category: "vectorizer", glyph: "QTR", shortLabel: "Quadtree", tooltip: "VECTORIZER/QUADTREE: converte il raster in rettangoli SVG adattivi alla varianza." },
+  { type: "tools/vectorizer/quadtree-1", category: "vectorizer", glyph: "QT1", shortLabel: "Quadtree 1", tooltip: "VECTORIZER/QUADTREE 1: porting del prototipo con palette K-means, quantizzazione e suddivisione ricorsiva fino a profondità 10." },
+  { type: "tools/vectorizer/crosshatcher", category: "vectorizer", glyph: "XHV", shortLabel: "Crosshatcher", tooltip: "VECTORIZER/CROSSHATCHER: converte le zone scure in tratteggio SVG incrociato." },
+  { type: "tools/vectorizer/single-line", category: "vectorizer", glyph: "SL1", shortLabel: "Single Line", tooltip: "VECTORIZER/SINGLE LINE: pittore SVG multilivello con percorsi connessi." },
+  { type: "tools/vectorizer/single-line-optimized", category: "vectorizer", glyph: "SL2", shortLabel: "Single Line Fast", tooltip: "VECTORIZER/SINGLE LINE FAST: versione ottimizzata del pittore SVG multilivello." },
+  { type: "tools/vectorizer/svg-painter", category: "vectorizer", glyph: "SVP", shortLabel: "SVG Painter", tooltip: "VECTORIZER/SVG PAINTER: pittore vettoriale ottimizzato con semplificazione dei percorsi." },
+  { type: "tools/vectorizer/painters/painter-1", category: "vectorizer", glyph: "P1", shortLabel: "Painter 1", tooltip: "VECTORIZER/PAINTERS/PAINTER 1: quantizzazione e pittura artistica avanzata." },
+  { type: "tools/vectorizer/painters/painter-2", category: "vectorizer", glyph: "P2", shortLabel: "Painter 2", tooltip: "VECTORIZER/PAINTERS/PAINTER 2: pittura quantizzata veloce per regioni." },
+  { type: "tools/vectorizer/painters/painter-5", category: "vectorizer", glyph: "P5", shortLabel: "Painter 5", tooltip: "VECTORIZER/PAINTERS/PAINTER 5: variante del painter veloce presente nei sorgenti." },
+  { type: "tools/vectorizer/painters/painter-6", category: "vectorizer", glyph: "P6", shortLabel: "Painter 6", tooltip: "VECTORIZER/PAINTERS/PAINTER 6: pittura quantizzata con tremolio umano." },
+  { type: "tools/vectorizer/painters/optimized-best", category: "vectorizer", glyph: "POB", shortLabel: "Optimized Best", tooltip: "VECTORIZER/PAINTERS/OPTIMIZED BEST: generatore pittorico ottimizzato." },
+  { type: "tools/vectorizer/scribblers/scribbler", category: "vectorizer", glyph: "SCR", shortLabel: "Scribbler", tooltip: "VECTORIZER/SCRIBBLERS/SCRIBBLER: tratto iterativo guidato da luminanza e gradiente." },
+  { type: "tools/vectorizer/scribblers/v0", category: "vectorizer", glyph: "S0", shortLabel: "Scribbler v0", tooltip: "VECTORIZER/SCRIBBLERS/V0: scribble ad alta precisione." },
+  { type: "tools/vectorizer/scribblers/v1", category: "vectorizer", glyph: "S1", shortLabel: "Scribbler v1", tooltip: "VECTORIZER/SCRIBBLERS/V1: scribble a precisione estrema." },
+  { type: "tools/vectorizer/scribblers/v4", category: "vectorizer", glyph: "S4", shortLabel: "Scribbler v4", tooltip: "VECTORIZER/SCRIBBLERS/V4: scribble con SVG raggruppato e ottimizzato." },
   { type: "tools/print/kodak", category: "print", glyph: "KDK", shortLabel: "Kodak", tooltip: "PRINT/KODAK: prepara e stampa l'immagine su Kodak P300R o P210R via Bluetooth SPP/Web Serial, con fit/crop, qualità, colore, timeout e log PPVP." },
   { type: "tools/print/pdf", category: "print", glyph: "PDF", shortLabel: "PDF", tooltip: "PRINT/PDF: genera un PDF da immagine o SVG scegliendo formato pagina, orientamento, adattamento e margini; consente download e stampa di sistema." },
   { type: "tools/print/pdf2svg", category: "print", glyph: "P2S", shortLabel: "PDF2SVG", tooltip: "PRINT/PDF2SVG: ricostruisce come SVG la pagina del PDF prodotto da Print/PDF e mostra l'anteprima." },
@@ -29,6 +45,17 @@ export const nodePalette: NodePaletteItem[] = [
   { type: "tools/colors/grayscale", category: "colors", glyph: "GRY", shortLabel: "Gray", tooltip: "GRAYSCALE: converte l'immagine in scala di grigi." },
   { type: "tools/colors/threshold", category: "colors", glyph: "THR", shortLabel: "Thresh", tooltip: "THRESHOLD: binarizza l'immagine con una soglia." },
   { type: "tools/colors/halftoning", category: "colors", glyph: "HLF", shortLabel: "Halftone", tooltip: "HALFTONING: converte l'immagine in mezzitoni con tipi Ordered, Floyd-Steinberg, Atkinson o Density pattern e controlli di soglia." },
+  { type: "tools/colors/floyd/floyd", category: "colors", glyph: "FLD", shortLabel: "Floyd", tooltip: "FLOYD: dithering Floyd–Steinberg monocromatico con livelli e soglia." },
+  { type: "tools/colors/floyd/cmyk", category: "colors", glyph: "FC1", shortLabel: "Floyd CMYK", tooltip: "FLOYD CMYK: separazioni CMYK diffuse con punti fissi e output SVG." },
+  { type: "tools/colors/floyd/cmyk2", category: "colors", glyph: "FC2", shortLabel: "Floyd CMYK 2", tooltip: "FLOYD CMYK 2: retino CMYK halftone o stippling con alfa e output SVG." },
+  { type: "tools/colors/floyd/stippling", category: "colors", glyph: "FST", shortLabel: "Floyd Stipple", tooltip: "FLOYD STIPPLING: punti CMYK variabili con downsampling e output SVG." },
+  { type: "tools/colors/mosaic/basic", category: "colors", glyph: "MOS", shortLabel: "Mosaic", tooltip: "MOSAIC: mosaico raster a tasselli con palette K-means." },
+  { type: "tools/colors/mosaic/svg-quad", category: "colors", glyph: "MQD", shortLabel: "SVG Quad", tooltip: "MOSAIC SVG QUAD: mosaico vettoriale a regioni quadrangolari." },
+  { type: "tools/colors/mosaic/adaptive", category: "colors", glyph: "MAD", shortLabel: "Adaptive", tooltip: "MOSAIC ADAPTIVE: tasselli adattivi e pennellate di dettaglio." },
+  { type: "tools/colors/mosaic/adaptive-finish", category: "colors", glyph: "MFI", shortLabel: "Finish", tooltip: "MOSAIC FINISH: mosaico pittorico adattivo con dettagli e punti luce." },
+  { type: "tools/colors/mosaic/svg-adaptive", category: "colors", glyph: "MSA", shortLabel: "SVG Adaptive", tooltip: "MOSAIC SVG ADAPTIVE: suddivisione vettoriale guidata dal dettaglio locale." },
+  { type: "tools/colors/mosaic/svg-optimized", category: "colors", glyph: "MSO", shortLabel: "SVG Optimized", tooltip: "MOSAIC SVG OPTIMIZED: mosaico vettoriale ottimizzato." },
+  { type: "tools/colors/mosaic/stamp", category: "colors", glyph: "MST", shortLabel: "Stamp", tooltip: "MOSAIC STAMP: ricostruzione intelligente tramite immagine timbro opzionale." },
   { type: "tools/colors/histogram", category: "colors", glyph: "HST", shortLabel: "Hist", tooltip: "HISTOGRAM: mostra istogramma dell'immagine con modalita RGB, HSV o scala di grigi." },
   { type: "tools/colors/levels", category: "colors", glyph: "LVL", shortLabel: "Levels", tooltip: "LEVELS: regola livelli con controlli in/out e gamma su RGB, HSV, Gray o Alpha." },
   { type: "tools/focus/blur", category: "focus", glyph: "BLR", shortLabel: "Blur", tooltip: "BLUR: sfoca l'immagine in ingresso." },
@@ -128,7 +155,7 @@ export const nodePalette: NodePaletteItem[] = [
   { type: "tools/gcode/svg-to-gcode", category: "gcode", glyph: "S2G", shortLabel: "Svg2G", tooltip: "GCODE/SVG TO GCODE: converte qualsiasi forma SVG (path, line, polyline, polygon, rect, circle, ellipse) in GCode." },
   { type: "tools/gcode/svg2gcode2", category: "gcode", glyph: "S2G2", shortLabel: "Svg2G2", tooltip: "GCODE/SVG2GCODE2: ordina i tracciati per colore con cambio tool e controlla la pressione Z con livelli di luminanza quantizzati." },
   { type: "tools/gcode/viewer", category: "gcode", glyph: "GCV", shortLabel: "Viewer", tooltip: "GCODE/VIEWER: visualizza il GCode in ingresso, esporta file .gcode e fornisce uscita TXT." },
-  { type: "tools/gcode/cnc", category: "gcode", glyph: "CNC", shortLabel: "CNC", tooltip: "GCODE/CNC: simula il tracciamento con colori dei tool e pressione Z opzionali su foglio bianco, oltre a play/reset, posizione e tempo stimato." },
+  { type: "tools/gcode/cnc", category: "print", glyph: "CNC", shortLabel: "CNC", tooltip: "GCODE/CNC: simula il tracciamento con colori dei tool e pressione Z opzionali su foglio bianco, oltre a play/reset, posizione e tempo stimato." },
   { type: "tools/gcode/optimizer", category: "gcode", glyph: "OPT", shortLabel: "Optimizer", tooltip: "GCODE/OPTIMIZER: semplifica e riordina rapidamente i percorsi per tool, riducendo gli spostamenti a penna sollevata e mostrando le metriche prima/dopo." },
   { type: "tools/wasm/base0", category: "wasm", glyph: "W0", shortLabel: "Base0 Rust", tooltip: "POC Calligrafica con kernel numerico Rust/WebAssembly, preview periodica e metriche prestazionali." },
   { type: "tools/wasm/segmenti", category: "wasm", glyph: "WS", shortLabel: "Segmenti Rust", tooltip: "Porting Rust/WebAssembly 1:1 di Matita Segmenti con convergenza, preview e metriche prestazionali." },

@@ -11,6 +11,7 @@ import { createToolSvgNodeCtors, registerSvgToolNodes } from "./nodeRegistration
 import { createToolPlotterNodeCtors, registerPlotterToolNodes } from "./nodeRegistrations/tools/plotter";
 import { createToolGraphicNodeCtors, registerGraphicToolNodes } from "./nodeRegistrations/tools/graphic";
 import { createToolLinesartNodeCtors, registerLinesartToolNodes } from "./nodeRegistrations/tools/linesart";
+import { createVectorizerNodeCtors, registerVectorizerNodes } from "./nodeRegistrations/tools/vectorizer";
 import { createToolGcodeNodeCtors, registerGcodeToolNodes } from "./nodeRegistrations/tools/gcode";
 import { createToolArtistsNodeCtors, registerArtistsToolNodes } from "./nodeRegistrations/tools/artists";
 import { createToolManualNodeCtors, registerManualToolNodes } from "./nodeRegistrations/tools/manual";
@@ -130,6 +131,7 @@ export function registerImageNodes() {
   const manualToolCtors = createToolManualNodeCtors();
   const openCvToolCtors = createOpenCvNodeCtors();
   const printToolCtors = createToolPrintNodeCtors();
+  const vectorizerCtors = createVectorizerNodeCtors();
 
   registerInputNodes(registerNodeType, {
     InputImageNode: ioNodeCtors.InputImageNode,
@@ -168,6 +170,11 @@ export function registerImageNodes() {
     LayersToolNode: colorsToolCtors.LayersToolNode,
     BrightnessContrastToolNode: colorsToolCtors.BrightnessContrastToolNode,
     AwbToolNode: colorsToolCtors.AwbToolNode,
+    FloydToolNode: colorsToolCtors.FloydToolNode,
+    FloydCmykToolNode: colorsToolCtors.FloydCmykToolNode,
+    FloydCmyk2ToolNode: colorsToolCtors.FloydCmyk2ToolNode,
+    FloydStipplingToolNode: colorsToolCtors.FloydStipplingToolNode,
+    MosaicNodeCtors: colorsToolCtors.MosaicNodeCtors,
   });
 
   registerArtToolNodes(registerNodeType, {
@@ -232,6 +239,7 @@ export function registerImageNodes() {
   });
 
   registerLinesartToolNodes(registerNodeType, linesartToolCtors);
+  registerVectorizerNodes(registerNodeType, vectorizerCtors);
 
   registerGcodeToolNodes(registerNodeType, {
     BaseGcodeToolNode: gcodeToolCtors.BaseGcodeToolNode,

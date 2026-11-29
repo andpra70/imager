@@ -32,6 +32,12 @@ export function setProjectNameInUrl(name: string) {
   window.history.replaceState({}, "", url);
 }
 
+export function clearProjectNameFromUrl() {
+  const url = new URL(window.location.href);
+  url.searchParams.delete("project");
+  window.history.replaceState({}, "", url);
+}
+
 export function listGraphProjects() {
   try {
     const value = JSON.parse(localStorage.getItem(PROJECT_INDEX_KEY) ?? "[]");

@@ -1,4 +1,4 @@
-import { defineConfig } from "vite";
+import { defineConfig, loadEnv, type ProxyOptions } from "vite";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath,URL } from "node:url";
 import { readFile } from "node:fs/promises";
@@ -19,17 +19,46 @@ const kleinRelayProxy = {
   rewrite: (path: string) => path.replace(/^\/klein-relay/, ""),
 };
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+  const ecosystemTarget = env.PLOTTERFUN_PROXY_TARGET || "https://belle.iliadboxos.it";
+  const ecosystemProxy: ProxyOptions = {
+    target: ecosystemTarget,
+    changeOrigin: true,
+    secure: env.PLOTTERFUN_PROXY_SECURE !== "false",
+    xfwd: true,
+    cookieDomainRewrite: "",
+    autoRewrite: true,
+    configure(proxy, options) {
+      const startedAt = new WeakMap<object, number>();
+      proxy.on("proxyReq", (_proxyRequest, request) => {
+        startedAt.set(request, Date.now());
+      });
+      proxy.on("proxyRes", (response, request) => {
+        const pathname = new URL(request.url || "/", "http://local").pathname;
+        const service = pathname.startsWith("/auth") ? "auth" : "vfs";
+        const duration = Date.now() - (startedAt.get(request) ?? Date.now());
+        console.info(`[proxy:${service}] ${request.method || "GET"} ${pathname} -> ${options.target} ${response.statusCode} ${duration}ms`);
+      });
+    },
+  };
   return ({
   preview: {
     host: '0.0.0.0',
     allowedHosts: true,
-    proxy: { '/klein-relay': kleinRelayProxy },
+    proxy: { '/klein-relay': kleinRelayProxy, '/auth': ecosystemProxy, '/vfs': ecosystemProxy },
   },
   server: {
     host: '0.0.0.0',
     allowedHosts: true,
-    proxy: { '/klein-relay': kleinRelayProxy },
+    watch: {
+      // Evita di consumare ulteriori watcher inotify sui sistemi dove il
+      // limite globale è già esaurito da IDE, container o altre istanze Vite.
+      usePolling: true,
+      interval: 300,
+      ignored: ["**/dist/**", "**/toport*/**", "**/wasm/**"],
+    },
+    proxy: { '/klein-relay': kleinRelayProxy, '/auth': ecosystemProxy, '/vfs': ecosystemProxy },
   },
   base: "./",
   optimizeDeps: {
