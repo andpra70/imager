@@ -3,6 +3,7 @@ import { deserializeGraphImage, serializeCompressedGraphImage } from "../../imag
 import { appendNodeInspectorLog, captureNodeInspectorState, withNodeInspector } from "./nodeInspector";
 import { NODE_ENABLED_PROPERTY } from "./nodeRuntimeControls";
 import { removeGraphNodeProgress, reportGraphNodeProgress } from "../../../models/graphProgress";
+import { graphImageSignature } from "../../imageSignature";
 
 interface ExecutionStats {
   signature: string;
@@ -112,24 +113,11 @@ function hashText(value: string) {
   return (hash >>> 0).toString(36);
 }
 
-function canvasSignature(canvas: HTMLCanvasElement) {
-  const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context || canvas.width <= 0 || canvas.height <= 0) return `canvas:${objectId(canvas)}:${canvas.width}x${canvas.height}`;
-  const sampleSize = 8, sample = document.createElement("canvas"); sample.width = sampleSize; sample.height = sampleSize;
-  const sampleContext = sample.getContext("2d", { willReadFrequently: true });
-  if (!sampleContext) return `canvas:${objectId(canvas)}:${canvas.width}x${canvas.height}`;
-  sampleContext.drawImage(canvas, 0, 0, sampleSize, sampleSize);
-  const pixels = sampleContext.getImageData(0, 0, sampleSize, sampleSize).data;
-  let hash = 2166136261;
-  for (let index = 0; index < pixels.length; index += 1) { hash ^= pixels[index]; hash = Math.imul(hash, 16777619); }
-  return `canvas:${canvas.width}x${canvas.height}:${(hash >>> 0).toString(36)}`;
-}
-
 function valueSignature(value: unknown): string {
   if (value === null || value === undefined) return String(value);
   if (typeof value === "string") return `s:${value.length}:${hashText(value)}`;
   if (typeof value === "number" || typeof value === "boolean") return `${typeof value}:${String(value)}`;
-  if (typeof HTMLCanvasElement !== "undefined" && value instanceof HTMLCanvasElement) return canvasSignature(value);
+  if (typeof HTMLCanvasElement !== "undefined" && value instanceof HTMLCanvasElement) return graphImageSignature(value);
   if (ArrayBuffer.isView(value)) return `view:${value.constructor.name}:${value.byteLength}:${objectId(value)}`;
   if (typeof value === "object") return `object:${objectId(value)}`;
   return `${typeof value}:${String(value)}`;
@@ -371,7 +359,53 @@ export function withBaseNodeCapabilities(nodeType: string, ctor: NodeCtor): Node
     }
   };
   prototype.onRemoved = function(this: DecoratedNode) {
-    originalRemoved?.call(this); const state = this[CAPABILITY]; if (state) state.running = false; removeGraphNodeProgress(progressKey(this, nodeType));
+    try {
+      originalRemoved?.call(this);
+    } finally {
+      const resources = this as DecoratedNode & {
+      renderToken?: number;
+      statsToken?: number;
+      generation?: number;
+      token?: number;
+      job?: { cancel?: () => void } | null;
+      controller?: AbortController | null;
+      abortController?: AbortController | null;
+      debounceTimerId?: number | null;
+      timeoutId?: number | null;
+      statsTimerId?: number | null;
+      animationFrameId?: number | null;
+      pendingRun?: boolean;
+      isRendering?: boolean;
+      isRunning?: boolean;
+      isProcessing?: boolean;
+    };
+      if (typeof resources.renderToken === "number") resources.renderToken += 1;
+      if (typeof resources.statsToken === "number") resources.statsToken += 1;
+      if (typeof resources.generation === "number") resources.generation += 1;
+      if (typeof resources.token === "number") resources.token += 1;
+      resources.job?.cancel?.();
+      resources.job = null;
+      resources.controller?.abort();
+      resources.controller = null;
+      resources.abortController?.abort();
+      resources.abortController = null;
+      for (const key of ["debounceTimerId", "timeoutId", "statsTimerId"] as const) {
+        const timerId = resources[key];
+        if (typeof timerId === "number") window.clearTimeout(timerId);
+        resources[key] = null;
+      }
+      if (typeof resources.animationFrameId === "number") {
+        window.cancelAnimationFrame(resources.animationFrameId);
+        resources.animationFrameId = null;
+      }
+      resources.pendingRun = false;
+      resources.isRendering = false;
+      resources.isRunning = false;
+      resources.isProcessing = false;
+      const state = this[CAPABILITY];
+      if (state) state.running = false;
+      removeGraphNodeProgress(progressKey(this, nodeType));
+    }
   };
   return ctor;
 }

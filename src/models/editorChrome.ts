@@ -1,4 +1,4 @@
-import type { NodePaletteItem } from "./nodePalette";
+import type { NodePaletteCategoryId, NodePaletteItem } from "./nodePalette";
 
 export type EditorCommandId =
   | "save"
@@ -22,7 +22,7 @@ export interface EditorCommand {
 }
 
 export interface NodePaletteCategory {
-  id: NodePaletteItem["category"];
+  id: NodePaletteCategoryId;
   label: string;
   nodes: NodePaletteItem[];
 }
@@ -72,36 +72,35 @@ export const editCommands: EditorCommand[] = [
   { id: "cut", label: "Taglia nodo selezionato", shortcut: "Ctrl+X" },
 ];
 
-const categoryLabels: Record<NodePaletteItem["category"], string> = {
-  io: "Input / Output",
-  basic: "Base",
-  focus: "Fuoco",
-  colors: "Colori",
-  art: "Arte",
-  artists: "Artisti",
-  graphic: "Grafica",
-  plotter: "Plotter",
-  linesart: "Line Art",
-  vectorizer: "Vectorizer",
-  manual: "Manuale",
-  opencv: "OpenCV",
-  gcode: "GCode",
-  wasm: "WASM",
-  lua: "LUA",
-  ai: "AI",
-  svg: "SVG",
-  print: "Stampa",
-  analisi: "Analisi",
+const paletteCategoryOrder: NodePaletteCategoryId[] = [
+  "io", "prepare", "analysis", "painting", "pencil", "lines", "screen", "patterns",
+  "vector", "generation", "machine", "print", "experimental",
+];
+
+const categoryLabels: Record<NodePaletteCategoryId, string> = {
+  io: "Immagini e controlli",
+  prepare: "Correzioni e preparazione",
+  analysis: "Analisi e rilevamento",
+  painting: "Pittura e pennellate",
+  pencil: "Matita e schizzi",
+  lines: "Linee e tratteggi",
+  screen: "Punti e retini",
+  patterns: "Scansioni e pattern",
+  vector: "Vettoriale e forme",
+  generation: "Generazione AI",
+  machine: "Plotter e GCode",
+  print: "Stampa ed esportazione",
+  experimental: "Sperimentali",
 };
 
 export function buildNodePaletteCategories(items: NodePaletteItem[]): NodePaletteCategory[] {
-  const groups = new Map<NodePaletteItem["category"], NodePaletteItem[]>();
+  const groups = new Map<NodePaletteCategoryId, NodePaletteItem[]>();
   items.forEach((item) => groups.set(item.category, [...(groups.get(item.category) ?? []), item]));
-  return [...groups.entries()]
-    .map(([id, nodes]) => ({
+  return paletteCategoryOrder
+    .filter((id) => groups.has(id))
+    .map((id) => ({
       id,
       label: categoryLabels[id],
-      nodes: nodes.sort((a, b) => a.shortLabel.localeCompare(b.shortLabel, "it", { sensitivity: "base" })),
-    }))
-    .sort((a, b) => a.label.localeCompare(b.label, "it", { sensitivity: "base" }));
+      nodes: (groups.get(id) ?? []).sort((a, b) => a.shortLabel.localeCompare(b.shortLabel, "it", { sensitivity: "base" })),
+    }));
 }

@@ -1,7 +1,8 @@
+import { trackWorker } from "../../../../../models/runtimeDiagnostics";
 import type { MatitaRequest, MatitaResponse, MatitaResult } from "../matita/model";
 import type { MatitaSplineOptions } from "./model";
 export function startMatitaSplineWorker(request: MatitaRequest<MatitaSplineOptions>, onProgress: (strokes: number, mse: number, stage: number, preview: ImageBitmap) => void, onConvergence?: (strokes:number,mse:number,stage:number)=>void) {
-  const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+  const worker = trackWorker(new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }), "Gcode Matita Spline");
   let settled = false;
   let rejectJob: (reason?: unknown) => void = () => {};
   const promise = new Promise<MatitaResult>((resolve, reject) => {

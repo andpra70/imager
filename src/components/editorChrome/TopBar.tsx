@@ -3,6 +3,7 @@ import { buildNodePaletteCategories, editCommands, fileCommands, graphLayoutOpti
 import type { EditorCommandId, GraphLayoutMode } from "../../models/editorChrome";
 import { nodePalette } from "../../models/nodePalette";
 import EditorMenu from "./EditorMenu";
+import RuntimeMonitor from "./RuntimeMonitor";
 import { getGraphProgressSnapshot, subscribeGraphProgress } from "../../models/graphProgress";
 
 interface TopBarProps {
@@ -152,118 +153,14 @@ export default function TopBar(props: TopBarProps) {
                 <span>{category.label}</span><span aria-hidden="true">›</span>
               </button>
               <div className="editor-submenu-popover palette-category-popover" role="menu">
-                {category.id === "io" && (
-                  <>
-                    <div className="editor-submenu">
-                      <button aria-haspopup="menu" className="editor-menu-item submenu-trigger" role="menuitem" type="button">
-                        <span>IN</span><span aria-hidden="true">›</span>
-                      </button>
-                      <div className="editor-submenu-popover palette-branch-popover" role="menu">
-                        <div className="editor-submenu">
-                          <button aria-haspopup="menu" className="editor-menu-item submenu-trigger" role="menuitem" type="button">
-                            <span>Raster</span><span aria-hidden="true">›</span>
-                          </button>
-                          <div className="editor-submenu-popover" role="menu">
-                            {category.nodes.filter((node) => node.type === "input/image" || node.type === "input/webcam").map(addNodeMenuItem)}
-                          </div>
-                        </div>
-                        <div className="editor-submenu">
-                          <button aria-haspopup="menu" className="editor-menu-item submenu-trigger" role="menuitem" type="button">
-                            <span>SVG</span><span aria-hidden="true">›</span>
-                          </button>
-                          <div className="editor-submenu-popover" role="menu">
-                            {category.nodes.filter((node) => node.type === "input/svg").map(addNodeMenuItem)}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="editor-submenu">
-                      <button aria-haspopup="menu" className="editor-menu-item submenu-trigger" role="menuitem" type="button">
-                        <span>OUT</span><span aria-hidden="true">›</span>
-                      </button>
-                      <div className="editor-submenu-popover palette-branch-popover" role="menu">
-                        <div className="editor-submenu">
-                          <button aria-haspopup="menu" className="editor-menu-item submenu-trigger" role="menuitem" type="button">
-                            <span>Raster</span><span aria-hidden="true">›</span>
-                          </button>
-                          <div className="editor-submenu-popover" role="menu">
-                            {category.nodes.filter((node) => node.type === "output/image").map(addNodeMenuItem)}
-                          </div>
-                        </div>
-                        <div className="editor-submenu">
-                          <button aria-haspopup="menu" className="editor-menu-item submenu-trigger" role="menuitem" type="button">
-                            <span>SVG</span><span aria-hidden="true">›</span>
-                          </button>
-                          <div className="editor-submenu-popover" role="menu">
-                            {category.nodes.filter((node) => node.type === "output/svg").map(addNodeMenuItem)}
-                          </div>
-                        </div>
-                        <div className="editor-submenu">
-                          <button aria-haspopup="menu" className="editor-menu-item submenu-trigger" role="menuitem" type="button">
-                            <span>Data</span><span aria-hidden="true">›</span>
-                          </button>
-                          <div className="editor-submenu-popover" role="menu">
-                            {category.nodes.filter((node) => node.type === "output/ml5" || node.type === "output/txt").map(addNodeMenuItem)}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </>
-                )}
-                {category.id === "colors" && (
-                  <>
-                  <div className="editor-submenu">
-                    <button aria-haspopup="menu" className="editor-menu-item submenu-trigger" role="menuitem" type="button">
-                      <span>Floyd</span><span aria-hidden="true">›</span>
-                    </button>
-                    <div className="editor-submenu-popover" role="menu">
-                      {category.nodes
-                        .filter((node) => node.type.startsWith("tools/colors/floyd/"))
-                        .map(addNodeMenuItem)}
-                    </div>
-                  </div>
-                  <div className="editor-submenu">
-                    <button aria-haspopup="menu" className="editor-menu-item submenu-trigger" role="menuitem" type="button">
-                      <span>Mosaic</span><span aria-hidden="true">›</span>
-                    </button>
-                    <div className="editor-submenu-popover" role="menu">
-                      {category.nodes.filter((node) => node.type.startsWith("tools/colors/mosaic/")).map(addNodeMenuItem)}
-                    </div>
-                  </div>
-                  </>
-                )}
-                {category.id === "vectorizer" && (
-                  <>
-                    <div className="editor-submenu">
-                      <button aria-haspopup="menu" className="editor-menu-item submenu-trigger" role="menuitem" type="button">
-                        <span>Painters</span><span aria-hidden="true">›</span>
-                      </button>
-                      <div className="editor-submenu-popover" role="menu">
-                        {category.nodes.filter((node) => node.type.startsWith("tools/vectorizer/painters/")).map(addNodeMenuItem)}
-                      </div>
-                    </div>
-                    <div className="editor-submenu">
-                      <button aria-haspopup="menu" className="editor-menu-item submenu-trigger" role="menuitem" type="button">
-                        <span>Scribblers</span><span aria-hidden="true">›</span>
-                      </button>
-                      <div className="editor-submenu-popover" role="menu">
-                        {category.nodes.filter((node) => node.type.startsWith("tools/vectorizer/scribblers/")).map(addNodeMenuItem)}
-                      </div>
-                    </div>
-                  </>
-                )}
-                {category.nodes
-                  .filter((node) => category.id !== "io" && !node.type.startsWith("tools/colors/floyd/") && !node.type.startsWith("tools/colors/mosaic/") && !node.type.startsWith("tools/vectorizer/painters/") && !node.type.startsWith("tools/vectorizer/scribblers/"))
-                  .map(addNodeMenuItem)}
-                {category.id === "io" && category.nodes
-                  .filter((node) => node.type === "tools/io/controls")
-                  .map(addNodeMenuItem)}
+                {category.nodes.map(addNodeMenuItem)}
               </div>
             </div>
           ))}
         </EditorMenu>
       </nav>
       <p className="topbar-status" title={props.statusMessage}>{props.statusMessage}</p>
+      <RuntimeMonitor graphProgress={graphProgress} />
       {graphProgress.totalNodes > 0 && (
         <div className={`topbar-progress-summary ${graphProgress.status}`} aria-live="polite" tabIndex={0}>
           <span>

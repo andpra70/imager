@@ -1,6 +1,7 @@
+import { trackWorker } from "../../../../../models/runtimeDiagnostics";
 import type { BaseGcodeRequest, BaseGcodeResponse, BaseGcodeResult } from "./model";
 export function startBaseGcodeWorker(request: BaseGcodeRequest) {
-  const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+  const worker = trackWorker(new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }), "Gcode Base");
   let rejectJob: (reason?: unknown) => void = () => {};
   const promise = new Promise<BaseGcodeResult>((resolve, reject) => {
     rejectJob = reject;

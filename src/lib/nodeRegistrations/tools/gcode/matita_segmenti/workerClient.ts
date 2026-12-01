@@ -1,6 +1,7 @@
+import { trackWorker } from "../../../../../models/runtimeDiagnostics";
 import type { MatitaSegmentiRequest, MatitaSegmentiResponse, MatitaSegmentiResult } from "./model";
 export function startMatitaSegmentiWorker(request:MatitaSegmentiRequest,onProgress:(strokes:number,segments:number,mse:number,preview:ImageBitmap)=>void){
-  const worker=new Worker(new URL("./worker.ts",import.meta.url),{type:"module"});
+  const worker=trackWorker(new Worker(new URL("./worker.ts",import.meta.url), {type:"module"}), "Gcode Matita Segmenti");
   let settled=false,rejectJob:(reason?:unknown)=>void=()=>{};
   const promise=new Promise<MatitaSegmentiResult>((resolve,reject)=>{
     rejectJob=reject;

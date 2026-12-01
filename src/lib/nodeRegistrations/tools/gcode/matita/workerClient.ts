@@ -1,6 +1,7 @@
+import { trackWorker } from "../../../../../models/runtimeDiagnostics";
 import type { MatitaRequest, MatitaResponse, MatitaResult } from "./model";
 export function startMatitaWorker(request: MatitaRequest, onProgress: (strokes: number, mse: number, stage: number, preview: ImageBitmap) => void, onConvergence?: (strokes: number, mse: number, stage: number) => void) {
-  const worker = new Worker(new URL("./worker.ts", import.meta.url), { type: "module" });
+  const worker = trackWorker(new Worker(new URL("./worker.ts", import.meta.url), { type: "module" }), "Gcode Matita");
   let settled = false;
   let rejectJob: (reason?: unknown) => void = () => {};
   const promise = new Promise<MatitaResult>((resolve, reject) => {

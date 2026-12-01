@@ -7,6 +7,7 @@ import marchingSquaresRuntime, { type MarchingSquaresFn } from "../../../../vend
 import type { GraphImage } from "../../../../models/graphImage";
 import type { GraphSvg } from "../../../../models/graphSvg";
 import type { LiteNode, PreviewAwareNode } from "../../shared";
+import { graphImageSignature } from "../../../imageSignature";
 import {
   type BlendMode,
   drawImagePreview,
@@ -161,31 +162,7 @@ export function notifyGraphStateChange(node: LiteNode) {
   node.graph?.onGraphStateChange?.();
 }
 
-export function getGraphImageSignature(image: GraphImage | null) {
-  if (!image) {
-    return "none";
-  }
-
-  const context = image.getContext("2d", { willReadFrequently: true });
-  if (!context) {
-    return `${image.width}x${image.height}:nocontent`;
-  }
-
-  const sampleSize = 8;
-  const sample = document.createElement("canvas");
-  sample.width = sampleSize;
-  sample.height = sampleSize;
-  const sampleContext = sample.getContext("2d", { willReadFrequently: true });
-  if (!sampleContext) return `${image.width}x${image.height}:nosample`;
-  sampleContext.drawImage(image, 0, 0, sampleSize, sampleSize);
-  const pixels = sampleContext.getImageData(0, 0, sampleSize, sampleSize).data;
-  let hash = 2166136261;
-  for (let index = 0; index < pixels.length; index += 1) {
-    hash ^= pixels[index];
-    hash = Math.imul(hash, 16777619);
-  }
-  return `${image.width}x${image.height}:${(hash >>> 0).toString(36)}`;
-}
+export const getGraphImageSignature = graphImageSignature;
 
 export function isGraphImageReady(value: unknown): value is GraphImage {
   if (!(value instanceof HTMLCanvasElement)) {
@@ -1543,6 +1520,7 @@ function drawBoldiniSimpleStroke(
   context.beginPath();
   context.ellipse(0, 0, size, size / 3, 0, 0, Math.PI * 2);
   context.fill();
+  return `<ellipse cx="${x}" cy="${y}" rx="${size}" ry="${size / 3}" fill="${color}" transform="rotate(${angle * 180 / Math.PI} ${x} ${y})"`;
 }
 
 function drawBoldiniCurvedStroke(
@@ -1552,9 +1530,9 @@ function drawBoldiniCurvedStroke(
   size: number,
   angle: number,
   color: string,
+  curveAmount: number,
 ) {
   const length = size * 1.5;
-  const curveAmount = (Math.random() - 0.5) * 0.8;
   context.strokeStyle = color;
   context.lineWidth = Math.max(1, size / 4);
   context.lineCap = "round";
@@ -1566,6 +1544,7 @@ function drawBoldiniCurvedStroke(
   const cpY = y + Math.sin(angle + curveAmount) * length * 0.5;
   context.quadraticCurveTo(cpX, cpY, endX, endY);
   context.stroke();
+  return `<path d="M ${x} ${y} Q ${cpX} ${cpY} ${endX} ${endY}" fill="none" stroke="${color}" stroke-width="${Math.max(1, size / 4)}" stroke-linecap="round"`;
 }
 
 function drawSargentStroke(
@@ -1684,6 +1663,7 @@ export async function renderBoldiniLayer(options: {
   useCurve?: boolean;
   sharpen?: boolean;
   colorJitter?: number;
+  onSvgElement?: (element: string) => void;
   shouldCancel?: () => boolean;
   onProgress?: (progress: number) => void;
 }) {
@@ -1698,6 +1678,7 @@ export async function renderBoldiniLayer(options: {
     useCurve = false,
     sharpen = false,
     colorJitter = 0,
+    onSvgElement,
     shouldCancel,
     onProgress,
   } = options;
@@ -1735,11 +1716,15 @@ export async function renderBoldiniLayer(options: {
     const size = Math.random() * (maxSize - minSize) + minSize;
     const angle = gradientMap.directions[y * width + x] + Math.PI / 2;
     context.save();
-    context.globalAlpha = opacity * (Math.random() * 0.5 + 0.5);
+    const strokeOpacity = opacity * (Math.random() * 0.5 + 0.5);
+    context.globalAlpha = strokeOpacity;
     if (useCurve) {
-      drawBoldiniCurvedStroke(context, x, y, size, angle, color);
+      const curveAmount = (Math.random() - 0.5) * 0.8;
+      const element = drawBoldiniCurvedStroke(context, x, y, size, angle, color, curveAmount);
+      onSvgElement?.(`${element} opacity="${strokeOpacity}"/>`);
     } else {
-      drawBoldiniSimpleStroke(context, x, y, size, angle, color);
+      const element = drawBoldiniSimpleStroke(context, x, y, size, angle, color);
+      onSvgElement?.(`${element} opacity="${strokeOpacity}"/>`);
     }
     context.restore();
 

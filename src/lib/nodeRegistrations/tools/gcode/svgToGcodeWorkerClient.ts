@@ -1,3 +1,4 @@
+import { trackWorker } from "../../../../models/runtimeDiagnostics";
 import type { SvgToGcodeOptions, SvgToGcodeStats } from "./model";
 import type { SvgToGcodeWorkerRequest, SvgToGcodeWorkerResponse } from "./svgToGcodeWorkerProtocol";
 
@@ -7,7 +8,7 @@ export interface GcodeWorkerJob {
 }
 
 export function startSvgToGcodeWorker(svg: string, options: SvgToGcodeOptions, onProgress: (stage: string, progress: number) => void): GcodeWorkerJob {
-  const worker = new Worker(new URL("./svgToGcode.worker.ts", import.meta.url), { type: "module" });
+  const worker = trackWorker(new Worker(new URL("./svgToGcode.worker.ts", import.meta.url), { type: "module" }), "SVG to GCode");
   let settled = false;
   let rejectJob: ((reason?: unknown) => void) | null = null;
   const promise = new Promise<{ gcode: string; stats: SvgToGcodeStats }>((resolve, reject) => {

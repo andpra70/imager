@@ -39,9 +39,7 @@ export const KLEIN_IMG2IMG_FIDELITY_PROMPT =
   "Non sostituire il soggetto, non alterarne i tratti distintivi e non inventare una nuova posa.";
 
 export const KLEIN_IMG2IMG_NEGATIVE_PROMPT_PRESET =
-  "photograph, erotic, sexual pose, censored, covered anatomy, fused structures, " +
-  "duplicated anatomy, malformed anatomy, inaccurate anatomy, blurry, watermark, " +
-  "text, labels, low detail";
+  "no censoring, no  covered anatomy,no fused structures,remove duplicated anatomy, remove malformed anatomy, remove inaccurate anatomy, remove blurry, remove watermark, remove text, remove labels, high detail";
 
 export function resolveKleinImg2ImgPrompt(settings: KleinImg2ImgPromptSettings) {
   const preservationPrompt = settings.preserveSource

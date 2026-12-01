@@ -627,9 +627,10 @@ export class MarchingToolNode {
 }
 
 export class BoldiniToolNode {
-  size: [number, number] = [280, 430];
+  size: [number, number] = [280, 450];
   properties!: Record<string, unknown>;
   preview: GraphImage | null = null;
+  svg: GraphSvg | null = null;
   status = "idle";
   progress = 0;
   isRendering = false;
@@ -649,6 +650,7 @@ export class BoldiniToolNode {
     };
     node.addInput("image", "image");
     node.addOutput("image", "image");
+    node.addOutput("svg", "svg");
     node.addWidget("slider", "Canvas", 512, (value) => {
       node.properties.canvasSize = Math.round(Number(value));
       notifyGraphStateChange(node);
@@ -671,11 +673,19 @@ export class BoldiniToolNode {
     node.refreshPreviewLayout();
   }
 
+  onConfigure(this: PreviewAwareNode & BoldiniToolNode) {
+    const outputs = (this as unknown as { outputs?: Array<{ name?: string; type?: string }> }).outputs;
+    if (!outputs?.some((output) => output.name === "svg" && output.type === "svg")) {
+      this.addOutput("svg", "svg");
+    }
+  }
+
   onExecute(this: PreviewAwareNode & BoldiniToolNode) {
     const inputValue = this.getInputData(0);
     const input = isGraphImageReady(inputValue) ? inputValue : null;
     if (!input) {
       this.preview = null;
+      this.svg = null;
       this.status = "waiting valid image";
       this.progress = 0;
       this.executionMs = null;
@@ -683,6 +693,7 @@ export class BoldiniToolNode {
       this.lastSignature = "";
       this.lastOptionsSignature = "";
       this.setOutputData(0, null);
+      this.setOutputData(1, null);
       this.refreshPreviewLayout();
       return;
     }
@@ -698,6 +709,7 @@ export class BoldiniToolNode {
     if (signature !== this.lastSignature || optionsSignature !== this.lastOptionsSignature) {
       this.lastSignature = signature;
       this.lastOptionsSignature = optionsSignature;
+      this.svg = null;
       const renderToken = ++this.renderToken;
       const start = performance.now();
       this.isRendering = true;
@@ -727,6 +739,7 @@ export class BoldiniToolNode {
 
         const originalColorData = sourceContext.getImageData(0, 0, options.canvasSize, options.canvasSize);
         const avg = getAverageColorFromImageData(originalColorData);
+        const svgElements: string[] = [];
         outputContext.fillStyle = `rgb(${avg.r}, ${avg.g}, ${avg.b})`;
         outputContext.fillRect(0, 0, output.width, output.height);
 
@@ -747,6 +760,7 @@ export class BoldiniToolNode {
           gradientMap,
           opacity: 0.7,
           colorJitter: 15,
+          onSvgElement: (element) => svgElements.push(element),
           shouldCancel,
           onProgress: (p) => updateProgress(0.2 + p * 0.3),
         });
@@ -765,6 +779,7 @@ export class BoldiniToolNode {
           opacity: 0.6,
           useCurve: true,
           colorJitter: 25,
+          onSvgElement: (element) => svgElements.push(element),
           shouldCancel,
           onProgress: (p) => updateProgress(0.5 + p * 0.3),
         });
@@ -783,6 +798,7 @@ export class BoldiniToolNode {
           opacity: 0.9,
           sharpen: true,
           colorJitter: 10,
+          onSvgElement: (element) => svgElements.push(element),
           shouldCancel,
           onProgress: (p) => updateProgress(0.8 + p * 0.2),
         });
@@ -794,6 +810,7 @@ export class BoldiniToolNode {
           return;
         }
         this.preview = output;
+        this.svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${options.canvasSize}" height="${options.canvasSize}" viewBox="0 0 ${options.canvasSize} ${options.canvasSize}"><rect width="100%" height="100%" fill="rgb(${avg.r},${avg.g},${avg.b})"/>${svgElements.join("")}</svg>`;
         this.progress = 1;
         this.status = "ready";
         this.executionMs = performance.now() - start;
@@ -813,6 +830,7 @@ export class BoldiniToolNode {
     }
 
     this.setOutputData(0, this.preview ?? input);
+    this.setOutputData(1, this.svg);
     this.refreshPreviewLayout();
   }
 

@@ -1,7 +1,8 @@
+import { trackWorker } from "../../../../models/runtimeDiagnostics";
 import type { SvgPainterWorkerRequest, SvgPainterWorkerResponse } from "./svgPainterWorkerModel";
 
 export function startSvgPainterWorker(request:SvgPainterWorkerRequest){
-  const worker=new Worker(new URL("./svgPainter.worker.ts",import.meta.url),{type:"module"});
+  const worker=trackWorker(new Worker(new URL("./svgPainter.worker.ts",import.meta.url), {type:"module"}), "SVG Painter");
   let settled=false,rejectJob:(reason?:unknown)=>void=()=>{};
   const promise=new Promise<{svg:string;pathCount:number}>((resolve,reject)=>{
     rejectJob=reject;

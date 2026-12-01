@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { nodePalette } from "../models/nodePalette";
 import type { NodePaletteItem } from "../models/nodePalette";
+import { buildNodePaletteCategories } from "../models/editorChrome";
 
 interface GraphToolbarProps {
   onAddNode: (type: string) => void;
@@ -31,25 +32,6 @@ interface DragState {
 
 type ToolbarTab = NodePaletteItem["category"] | "file";
 
-const TOOLBAR_TABS: Array<{ id: ToolbarTab; label: string }> = [
-  { id: "file", label: "FILE" },
-  { id: "io", label: "I/O" },
-  { id: "basic", label: "Basic" },
-  { id: "focus", label: "Focus" },
-  { id: "colors", label: "Colors" },
-  { id: "art", label: "Art" },
-  { id: "artists", label: "Artisti" },
-  { id: "graphic", label: "Graphic" },
-  { id: "plotter", label: "Plotter" },
-  { id: "linesart", label: "LinesArt" },
-  { id: "manual", label: "Manual" },
-  { id: "opencv", label: "OpenCV" },
-  { id: "gcode", label: "GCode" },
-  { id: "ai", label: "AI" },
-  { id: "svg", label: "SVG" },
-  { id: "print", label: "Print" },
-];
-
 function GraphToolbar({
   onAddNode,
   onResetGraph,
@@ -64,8 +46,13 @@ function GraphToolbar({
   previewWidthMin,
   statusMessage,
 }: GraphToolbarProps) {
+  const categories = useMemo(() => buildNodePaletteCategories(nodePalette), []);
+  const toolbarTabs: Array<{ id: ToolbarTab; label: string }> = [
+    { id: "file", label: "FILE" },
+    ...categories.map(({ id, label }) => ({ id, label })),
+  ];
   const [position, setPosition] = useState<ToolbarPosition>({ x: 14, y: 14 });
-  const [activeTab, setActiveTab] = useState<ToolbarTab>("basic");
+  const [activeTab, setActiveTab] = useState<ToolbarTab>("prepare");
   const dragStateRef = useRef<DragState | null>(null);
   const visibleNodes = useMemo(() => {
     if (activeTab === "file") {
@@ -176,7 +163,7 @@ function GraphToolbar({
       </div>
 
       <div className="toolbar-group toolbar-tabs">
-        {TOOLBAR_TABS.map((tab) => (
+        {toolbarTabs.map((tab) => (
           <button
             aria-label={`Mostra nodi ${tab.label}`}
             className={`toolbar-tab-button${activeTab === tab.id ? " active" : ""}`}

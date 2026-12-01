@@ -4,6 +4,7 @@ import type { GraphFaceBlendshapeCategory, GraphFaceLandmarksData } from "../../
 import type { GraphImage } from "../../../../models/graphImage";
 import type { GraphMl5Data, Ml5Task } from "../../../../models/graphMl5";
 import type { GraphPoseBox, GraphPoseData } from "../../../../models/graphPose";
+import { graphImageSignature as getGraphImageSignature } from "../../../imageSignature";
 export { ChatGptImageToolNode } from "./chatgptImage";
 export { FooocusToolNode } from "./fooocus";
 export { NanoBananaToolNode } from "./nanoBanana";
@@ -176,33 +177,6 @@ function createToolTitle(name: string) {
 
 function notifyGraphStateChange(node: LiteNode) {
   node.graph?.onGraphStateChange?.();
-}
-
-function getGraphImageSignature(image: GraphImage | null) {
-  if (!image) {
-    return "none";
-  }
-
-  const context = image.getContext("2d", { willReadFrequently: true });
-  if (!context) {
-    return `${image.width}x${image.height}:nocontent`;
-  }
-
-  const samplePoints = [
-    [0, 0],
-    [Math.floor(image.width / 2), Math.floor(image.height / 2)],
-    [Math.max(0, image.width - 1), Math.max(0, image.height - 1)],
-    [Math.floor(image.width / 3), Math.floor(image.height * 0.7)],
-  ];
-
-  const values = samplePoints
-    .map(([x, y]) => {
-      const pixel = context.getImageData(x, y, 1, 1).data;
-      return `${pixel[0]}-${pixel[1]}-${pixel[2]}-${pixel[3]}`;
-    })
-    .join("|");
-
-  return `${image.width}x${image.height}:${values}`;
 }
 
 function isGraphImageReady(value: unknown): value is GraphImage {
