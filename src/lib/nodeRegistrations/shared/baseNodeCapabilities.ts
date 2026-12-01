@@ -10,6 +10,7 @@ interface ExecutionStats {
   outputs: Map<number, unknown>;
   startedAt: number;
   elapsedMs: number;
+  cachedMs: number;
   progress: number;
   running: boolean;
   cached: boolean;
@@ -81,7 +82,7 @@ function ensureEnableControl(node: RuntimeNode) {
 
 function createExecutionStats(nodeType: string): ExecutionStats {
   return {
-    signature: "", outputs: new Map(), startedAt: 0, elapsedMs: 0, progress: 0,
+    signature: "", outputs: new Map(), startedAt: 0, elapsedMs: 0, cachedMs: 0, progress: 0,
     running: false, cached: false, hasResult: false, durations: readDurations(nodeType),
     initialExecutionMs: null, observedWork: false, serializedImageOutputs: new Map(),
     previewBeforeBypass: null, bypassed: false,
@@ -170,8 +171,8 @@ function nativeProgress(node: RuntimeNode) {
 
 function progressKey(node: RuntimeNode, nodeType: string) { return `${nodeType}:${node.id ?? "pending"}`; }
 function reportProgress(node: RuntimeNode, nodeType: string, state: ExecutionStats, status: "running" | "complete" | "cached" | "bypassed" | "error") {
-  const elapsedMs = state.running ? performance.now() - state.startedAt : state.elapsedMs;
-  reportGraphNodeProgress({ key: progressKey(node, nodeType), label: node.title || nodeType, progress: status === "running" ? state.progress : status === "error" ? state.progress : 1, status, elapsedMs: status === "bypassed" ? 0 : elapsedMs });
+  const elapsedMs = status === "cached" ? state.cachedMs : state.running ? performance.now() - state.startedAt : state.elapsedMs;
+  reportGraphNodeProgress({ key: progressKey(node, nodeType), label: node.title || nodeType, progress: status === "running" ? state.progress : status === "error" ? state.progress : 1, status, elapsedMs: status === "bypassed" ? 0 : elapsedMs, cachedMs: state.cachedMs, lastExecutionMs: lastDuration(state.durations) });
 }
 
 function drawProgress(node: RuntimeNode, context: CanvasRenderingContext2D, state: ExecutionStats) {
@@ -184,20 +185,21 @@ function drawProgress(node: RuntimeNode, context: CanvasRenderingContext2D, stat
   // ETA is based on the complete duration of the last generation. Native stage
   // progress may advance the bar, but must not shorten the learned total time.
   const remaining = state.running && estimate > 0 ? Math.max(0, estimate - elapsed) : null;
+  const workDuration = estimate > 0 ? formatDurationMs(estimate) : "--";
   context.save();
   context.fillStyle = "rgba(0,0,0,.35)"; context.fillRect(barX, y, barWidth, barHeight);
   context.fillStyle = state.cached ? "#69b578" : state.running ? "#e7ad47" : "#62a8e5";
   context.fillRect(barX, y, barWidth * Math.max(0, Math.min(1, derivedProgress)), barHeight);
   context.font = "9px sans-serif"; context.fillStyle = "rgba(255,255,255,.82)";
   const label = state.cached
-    ? `cache · ${formatDurationMs(elapsed)}`
+    ? `cache ${formatDurationMs(state.cachedMs)} · lavoro ${workDuration}`
     : state.running
-      ? `${Math.round(derivedProgress * 100)}% · ${formatDurationMs(elapsed)} · ETA ${remaining === null ? "--" : formatDurationMs(remaining)}`
-      : `100% · ${formatDurationMs(elapsed)}`;
+      ? `${Math.round(derivedProgress * 100)}% · ora ${formatDurationMs(elapsed)} · lavoro ${workDuration} · ETA ${remaining === null ? "--" : formatDurationMs(remaining)}`
+      : `lavoro ${formatDurationMs(elapsed)} · cache ${state.cachedMs > 0 ? formatDurationMs(state.cachedMs) : "--"}`;
   context.fillText(label, barX, y - 2); context.restore();
 }
 
-function finish(node: RuntimeNode, nodeType: string, state: ExecutionStats) {
+function finish(node: RuntimeNode, nodeType: string, state: ExecutionStats, completedSignature: string) {
   if (!state.running) return;
   const measuredElapsedMs = performance.now() - state.startedAt;
   const nodeExecutionMs = Number(node.executionMs);
@@ -207,7 +209,10 @@ function finish(node: RuntimeNode, nodeType: string, state: ExecutionStats) {
   state.elapsedMs = hasFreshNodeDuration ? nodeExecutionMs : measuredElapsedMs;
   state.progress = 1; state.running = false; state.cached = false;
   state.hasResult = true;
-  state.signature = executionSignature(node);
+  // Keep the signature of the inputs that actually produced these outputs.
+  // Inputs may change while an asynchronous job is still running; recording
+  // the latest signature here would incorrectly cache the old result for them.
+  state.signature = completedSignature;
   if ((state.observedWork || hasFreshNodeDuration) && state.elapsedMs >= MIN_RECORDED_DURATION_MS) {
     state.durations.push(state.elapsedMs); state.durations = state.durations.slice(-HISTORY_LIMIT); saveDurations(nodeType, state.durations);
   }
@@ -215,17 +220,17 @@ function finish(node: RuntimeNode, nodeType: string, state: ExecutionStats) {
   reportProgress(node, nodeType, state, "complete");
 }
 
-function waitForAsyncCompletion(node: RuntimeNode, nodeType: string, state: ExecutionStats) {
+function waitForAsyncCompletion(node: RuntimeNode, nodeType: string, state: ExecutionStats, runSignature: string) {
   if (!state.running) return;
   captureNodeInspectorState(node);
   if (asyncBusy(node)) state.observedWork = true;
-  if (!asyncBusy(node)) { finish(node, nodeType, state); return; }
+  if (!asyncBusy(node)) { finish(node, nodeType, state, runSignature); return; }
   state.elapsedMs = performance.now() - state.startedAt;
   const estimate = lastDuration(state.durations), reportedProgress = nativeProgress(node);
   state.progress = reportedProgress ?? (estimate > 0 ? Math.min(.95, state.elapsedMs / estimate) : Math.min(.9, state.progress + .02));
   reportProgress(node, nodeType, state, "running");
   node.setDirtyCanvas?.(true, true);
-  window.setTimeout(() => waitForAsyncCompletion(node, nodeType, state), 50);
+  window.setTimeout(() => waitForAsyncCompletion(node, nodeType, state, runSignature), 50);
 }
 
 export function withBaseNodeCapabilities(nodeType: string, ctor: NodeCtor): NodeCtor {
@@ -278,6 +283,7 @@ export function withBaseNodeCapabilities(nodeType: string, ctor: NodeCtor): Node
       }
       state.previewBeforeBypass = null;
     }
+    const signatureStartedAt = performance.now();
     const signature = executionSignature(this);
     if (state.running && asyncBusy(this)) {
       for (const [slot, value] of state.outputs) setOutput(slot, value);
@@ -291,6 +297,7 @@ export function withBaseNodeCapabilities(nodeType: string, ctor: NodeCtor): Node
     if (state.signature === signature && state.hasResult) {
       state.cached = true;
       for (const [slot, value] of state.outputs) setOutput(slot, value);
+      state.cachedMs = performance.now() - signatureStartedAt;
       this.setDirtyCanvas?.(true, true);
       reportProgress(this, nodeType, state, "cached");
       return;
@@ -301,10 +308,10 @@ export function withBaseNodeCapabilities(nodeType: string, ctor: NodeCtor): Node
     reportProgress(this, nodeType, state, "running");
     let result: unknown;
     try { result = originalExecute?.call(this); }
-    catch (error) { appendNodeInspectorLog(this, error); finish(this, nodeType, state); reportProgress(this, nodeType, state, "error"); throw error; }
+    catch (error) { appendNodeInspectorLog(this, error); finish(this, nodeType, state, signature); reportProgress(this, nodeType, state, "error"); throw error; }
     state.observedWork = asyncBusy(this);
-    if (result instanceof Promise) { state.observedWork = true; void result.then(() => finish(this, nodeType, state), error => { appendNodeInspectorLog(this, error); finish(this, nodeType, state); reportProgress(this, nodeType, state, "error"); }); }
-    else window.setTimeout(() => waitForAsyncCompletion(this, nodeType, state), 0);
+    if (result instanceof Promise) { state.observedWork = true; void result.then(() => finish(this, nodeType, state, signature), error => { appendNodeInspectorLog(this, error); finish(this, nodeType, state, signature); reportProgress(this, nodeType, state, "error"); }); }
+    else window.setTimeout(() => waitForAsyncCompletion(this, nodeType, state, signature), 0);
     return result;
   };
   prototype.onDrawForeground = function(this: DecoratedNode, context: CanvasRenderingContext2D, ...args: unknown[]) {

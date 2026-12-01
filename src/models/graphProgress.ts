@@ -6,6 +6,11 @@ export interface GraphNodeProgress {
   progress: number;
   status: GraphNodeProgressStatus;
   updatedAt: number;
+  /** Duration of the most recent cache lookup and output replay. */
+  cachedMs: number;
+  /** Duration of the most recent actual computation. */
+  lastExecutionMs: number;
+  /** Current run time, or last work duration when the node is idle. */
   elapsedMs: number;
 }
 
@@ -29,7 +34,9 @@ function rebuildSnapshot() {
   const runningNodes = runningEntries.length;
   const hasError = values.some((entry) => entry.status === "error");
   const progressEntries = runningEntries.length ? runningEntries : values;
-  const measuredNodes = values.filter((entry) => entry.elapsedMs > 0).sort((a, b) => b.elapsedMs - a.elapsedMs);
+  const measuredNodes = values
+    .filter((entry) => entry.elapsedMs > 0 || entry.lastExecutionMs > 0 || entry.cachedMs > 0)
+    .sort((a, b) => b.lastExecutionMs - a.lastExecutionMs);
   snapshot = {
     progress: progressEntries.length ? progressEntries.reduce((sum, entry) => sum + entry.progress, 0) / progressEntries.length : 0,
     runningNodes,

@@ -154,5 +154,10 @@ export class FluxWebGpuToolNode {
 
   onRemoved(this: FluxWebGpuToolNode) {
     this.controller?.abort();
+    const graph = (this as unknown as PreviewAwareNode & { graph?: { _nodes?: Array<{ type?: string }> } }).graph;
+    const anotherFluxNodeIsPresent = graph?._nodes?.some(
+      (node) => node !== this && node.type === "tools/ai/flux-webgpu",
+    ) ?? false;
+    if (!anotherFluxNodeIsPresent) void unloadFluxWebGpu();
   }
 }

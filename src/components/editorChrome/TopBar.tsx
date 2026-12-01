@@ -170,7 +170,7 @@ export default function TopBar(props: TopBarProps) {
           </span>
           {graphProgress.slowestNode && (
             <span className="topbar-slowest">
-              lento: {graphProgress.slowestNode.label} · {formatMetricDuration(graphProgress.slowestNode.elapsedMs)}
+              lento: {graphProgress.slowestNode.label} · lavoro {formatMetricDuration(graphProgress.slowestNode.lastExecutionMs)}
             </span>
           )}
           {graphProgress.nodes.length > 0 && (
@@ -180,7 +180,9 @@ export default function TopBar(props: TopBarProps) {
                 {graphProgress.nodes.map((node, index) => (
                   <div className={index === 0 ? "slowest" : ""} key={node.key}>
                     <span>{node.label}</span>
-                    <time>{formatMetricDuration(node.elapsedMs)}</time>
+                    <time>{node.status === "running"
+                      ? `ora ${formatMetricDuration(node.elapsedMs)} · ultimo ${formatMetricDuration(node.lastExecutionMs)}`
+                      : `cache ${node.cachedMs > 0 ? formatMetricDuration(node.cachedMs) : "--"} · lavoro ${node.lastExecutionMs > 0 ? formatMetricDuration(node.lastExecutionMs) : "--"}`}</time>
                     <small>{node.status}</small>
                   </div>
                 ))}

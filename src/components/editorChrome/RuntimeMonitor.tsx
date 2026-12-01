@@ -57,7 +57,7 @@ export default function RuntimeMonitor({ graphProgress }: RuntimeMonitorProps) {
     groups.set(worker.label, group);
     return groups;
   }, new Map<string, { count: number; busy: number }>()).entries()];
-  const slowNodes = graphProgress.nodes.filter((node) => node.elapsedMs >= 500).slice(0, 6);
+  const slowNodes = graphProgress.nodes.filter((node) => node.lastExecutionMs >= 500 || (node.status === "running" && node.elapsedMs >= 500)).slice(0, 6);
 
   return (
     <div aria-label="Monitor risorse e prestazioni" className={`topbar-runtime-monitor ${level}`} role="group" tabIndex={0}>
@@ -85,7 +85,9 @@ export default function RuntimeMonitor({ graphProgress }: RuntimeMonitorProps) {
           <small>{blockedNode ? "Possibile blocco · oltre 30 s" : activeSlowNode ? "Nodo lento · oltre 5 s" : "Tempi recenti dei nodi"}</small>
           {slowNodes.length ? slowNodes.map((node) => (
             <div className={node.status === "running" && node.elapsedMs >= 30000 ? "runtime-node-blocked" : node.status === "running" && node.elapsedMs >= 5000 ? "runtime-node-slow" : ""} key={node.key}>
-              <span>{node.label}</span><b>{formatDuration(node.elapsedMs)} · {node.status}</b>
+              <span>{node.label}</span><b>{node.status === "running"
+                ? `ora ${formatDuration(node.elapsedMs)} · ultimo ${formatDuration(node.lastExecutionMs)}`
+                : `cache ${node.cachedMs > 0 ? formatDuration(node.cachedMs) : "--"} · lavoro ${node.lastExecutionMs > 0 ? formatDuration(node.lastExecutionMs) : "--"} · ${node.status}`}</b>
             </div>
           )) : <p>Nessun rallentamento misurato.</p>}
         </div>
