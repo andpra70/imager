@@ -186,9 +186,9 @@ export class VectorizeToolNode {
       },
     );
     node.addWidget("slider", "Colors", 16, (value) => {
-      node.properties.numberofcolors = Number(value);
+      node.properties.numberofcolors = Math.max(2, Math.min(64, Math.round(Number(value))));
       notifyGraphStateChange(node);
-    }, { min: 2, max: 64, step: 1 });
+    }, { min: 2, max: 64, step: 1, precision: 0 });
     node.addWidget("slider", "Path omit", 8, (value) => {
       node.properties.pathomit = Number(value);
       notifyGraphStateChange(node);
@@ -254,7 +254,7 @@ export class VectorizeToolNode {
       pathomit: Number(this.properties.pathomit ?? 8),
       rightangleenhance: Boolean(this.properties.rightangleenhance ?? true),
       colorsampling: Number(this.properties.colorsampling ?? 2),
-      numberofcolors: clamp(Number(this.properties.numberofcolors ?? 16), 2, 64),
+      numberofcolors: clamp(Math.round(Number(this.properties.numberofcolors ?? 16)), 2, 64),
       mincolorratio: Number(this.properties.mincolorratio ?? 0),
       colorquantcycles: clamp(Number(this.properties.colorquantcycles ?? 3), 1, 10),
       layering: Number(this.properties.layering ?? 0),
@@ -3380,7 +3380,7 @@ export class AsciifyToolNode {
       node.properties.refreshEvery = Math.round(Number(value));
       node.markCustom();
       notifyGraphStateChange(node);
-    }, { min: 1, max: 128, step: 1 });
+    }, { min: 2, max: 64, step: 1, precision: 0 });
     node.refreshPreviewLayout = () => {
       refreshNode(node, node.preview, 4);
     };

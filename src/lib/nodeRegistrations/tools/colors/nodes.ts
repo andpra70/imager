@@ -1046,10 +1046,10 @@ export class QuantizeToolNode {
       "Colors",
       16,
       (value) => {
-        node.properties.colors = Math.round(Number(value));
+        node.properties.colors = clamp(Math.round(Number(value)), 2, 64);
         notifyGraphStateChange(node);
       },
-      { min: 2, max: 256, step: 1 },
+      { min: 2, max: 64, step: 1, precision: 0 },
     );
     node.addWidget("toggle", "Dither", true, (value) => {
       node.properties.dithering = Boolean(value);
@@ -1086,7 +1086,7 @@ export class QuantizeToolNode {
       pixels: graphImageToUint32Array(input),
       width: input.width,
       height: input.height,
-      colors: clamp(Math.round(Number(this.properties.colors ?? 16)), 2, 256),
+      colors: clamp(Math.round(Number(this.properties.colors ?? 16)), 2, 64),
       dithering: Boolean(this.properties.dithering ?? true),
       alphaThreshold: clamp(Number(this.properties.alphaThreshold ?? 15), 0, 255),
       weight: Number(this.properties.weight ?? 0.55),
@@ -1178,6 +1178,13 @@ export class QuantizeToolNode {
   }
 
   onConfigure(this: PreviewAwareNode & QuantizeToolNode, data: Record<string, unknown>) {
+    this.properties.colors = clamp(Math.round(Number(this.properties.colors ?? 16)), 2, 64);
+    const colorsWidget = (this.widgets as Array<{ name?: string; value?: unknown; options?: Record<string, unknown> }> | undefined)
+      ?.find((item) => item.name === "Colors");
+    if (colorsWidget) {
+      colorsWidget.value = this.properties.colors;
+      colorsWidget.options = { ...(colorsWidget.options ?? {}), min: 2, max: 64, step: 1, precision: 0 };
+    }
     this.palette = Array.isArray(data.palette)
       ? data.palette.filter((item): item is string => typeof item === "string")
       : null;

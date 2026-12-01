@@ -1,6 +1,7 @@
 import type { GraphImage } from "../../../../../models/graphImage";
 import { ADDITIONAL_KLEIN_STYLE_PRESETS } from "./styles/additionalPresets";
 import { ADULT_STYLE_PRESETS } from "./styles/adultPresets";
+import { ENHANCE_IMAGE_PRESETS } from "./styles/enhancePresets";
 
 export interface KleinCommonOptions {
   baseUrl: string;
@@ -128,5 +129,6 @@ export const KLEIN_STYLE_PRESETS: readonly KleinStylePreset[] = [
   { id: "surreal", label: "Surrealismo", prompt: `${faithful}Trasforma in pittura surrealista onirica, dettagli precisi, accostamenti poetici e atmosfera sospesa, senza perdere il soggetto.` },
   { id: "abstract", label: "Astratto geometrico", prompt: `${faithful}Reinterpreta come arte astratta geometrica mantenendo leggibile la struttura del soggetto, forme ritmiche, campiture e composizione equilibrata.` },
   ...ADDITIONAL_KLEIN_STYLE_PRESETS,
+  ...ENHANCE_IMAGE_PRESETS,
   ...ADULT_STYLE_PRESETS,
 ];

@@ -90,27 +90,26 @@ export class CropToolNode extends OptimizedToolNode {
 }
 
 export class ScaleToolNode extends OptimizedToolNode {
-  size: [number, number] = [280, 320];
+  size: [number, number] = [280, 340];
   preview: GraphImage | null = null;
 
   constructor() {
     super();
     const node = this as unknown as PreviewAwareNode & ScaleToolNode;
     node.title = createToolTitle("Scale");
-    node.properties = { percent: 100 };
+    node.properties = { dimension: "width", pixels: 512 };
     node.addInput("image", "image");
     node.addOutput("image", "image");
-    node.addWidget(
-      "slider",
-      "Scale %",
-      100,
-      (value) => {
-        node.properties.percent = Number(value);
-        node.setDirtyCanvas(true, true);
-        notifyGraphStateChange(node);
-      },
-      { min: 1, max: 400, step: 1 },
-    );
+    node.addWidget("combo", "Dimensione", "width", (value) => {
+      node.properties.dimension = value === "height" ? "height" : "width";
+      node.setDirtyCanvas(true, true);
+      notifyGraphStateChange(node);
+    }, { values: ["width", "height"] });
+    node.addWidget("number", "Pixel", 512, (value) => {
+      node.properties.pixels = clamp(Math.round(Number(value)), 1, 16384);
+      node.setDirtyCanvas(true, true);
+      notifyGraphStateChange(node);
+    }, { min: 1, max: 16384, step: 1, precision: 0 });
     node.refreshPreviewLayout = () => {
       refreshNode(node, node.preview, 1);
     };
@@ -120,7 +119,8 @@ export class ScaleToolNode extends OptimizedToolNode {
   onExecute(this: PreviewAwareNode & ScaleToolNode) {
     const start = performance.now();
     const input = this.getInputData(0);
-    const percent = Number(this.properties.percent ?? 100);
+    const dimension = this.properties.dimension === "height" ? "height" : "width";
+    const pixels = clamp(Math.round(Number(this.properties.pixels ?? 512)), 1, 16384);
     if (!input) {
       this.preview = null;
       this.completeOptimizedExecution(start);
@@ -130,13 +130,14 @@ export class ScaleToolNode extends OptimizedToolNode {
       return;
     }
     const signature = getGraphImageSignature(input);
-    const optionsSignature = `percent:${Math.round(percent)}`;
+    const optionsSignature = `${dimension}:${pixels}`;
     if (this.canReuseOptimizedResult(signature, optionsSignature)) {
       this.setOutputData(0, this.preview);
       this.refreshPreviewLayout();
       return;
     }
-    this.preview = scaleGraphImage(input, percent);
+    const sourceDimension = dimension === "width" ? input.width : input.height;
+    this.preview = scaleGraphImage(input, (pixels / Math.max(1, sourceDimension)) * 100);
     this.completeOptimizedExecution(start, signature, optionsSignature);
     this.setOutputData(0, this.preview);
     this.refreshPreviewLayout();
@@ -147,11 +148,8 @@ export class ScaleToolNode extends OptimizedToolNode {
     context.save();
     context.fillStyle = "rgba(255,255,255,0.65)";
     context.font = "12px sans-serif";
-    context.fillText(
-      this.preview ? `${this.preview.width}x${this.preview.height}` : "no output",
-      10,
-      layout.footerTop + 12,
-    );
+    const dimension = this.properties.dimension === "height" ? "height" : "width";
+    context.fillText(this.preview ? `${this.preview.width}x${this.preview.height} px (${dimension} ${dimension === "width" ? this.preview.width : this.preview.height} px)` : "no output", 10, layout.footerTop + 12);
     context.fillText(formatExecutionInfo(this.executionMs), 10, layout.footerTop + 30);
     context.restore();
   }

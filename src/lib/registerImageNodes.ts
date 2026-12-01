@@ -20,6 +20,7 @@ import { createToolPrintNodeCtors, registerPrintToolNodes } from "./nodeRegistra
 import { createWasmToolNodeCtors, registerWasmToolNodes } from "./nodeRegistrations/tools/wasm";
 import { createLuaToolNodeCtors, registerLuaToolNodes } from "./nodeRegistrations/tools/lua";
 import { registerRemoteControlsNode } from "./nodeRegistrations/tools/io/controls";
+import { registerAnalysisNodes } from "./nodeRegistrations/tools/analisi";
 import type { LiteNode, PreviewAwareNode } from "./nodeRegistrations/shared";
 import { createBaseNodeRegister } from "./nodeRegistrations/shared";
 
@@ -273,6 +274,7 @@ export function registerImageNodes() {
   registerManualToolNodes(registerNodeType, manualToolCtors);
   registerOpenCvToolNodes(registerNodeType, openCvToolCtors);
   registerPrintToolNodes(registerNodeType, printToolCtors);
+  registerAnalysisNodes(registerNodeType);
 
   registerOutputNodes(registerNodeType, {
     OutputImageNode: ioNodeCtors.OutputImageNode,

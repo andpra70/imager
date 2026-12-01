@@ -91,6 +91,7 @@ const categoryLabels: Record<NodePaletteItem["category"], string> = {
   ai: "AI",
   svg: "SVG",
   print: "Stampa",
+  analisi: "Analisi",
 };
 
 export function buildNodePaletteCategories(items: NodePaletteItem[]): NodePaletteCategory[] {

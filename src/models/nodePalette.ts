@@ -2,13 +2,15 @@ import { openCvOperationSpecs } from "../lib/nodeRegistrations/tools/opencv/mode
 
 export interface NodePaletteItem {
   type: string;
-  category: "io" | "basic" | "focus" | "colors" | "art" | "artists" | "graphic" | "plotter" | "linesart" | "vectorizer" | "manual" | "opencv" | "gcode" | "wasm" | "lua" | "ai" | "svg" | "print";
+  category: "io" | "basic" | "focus" | "colors" | "art" | "artists" | "graphic" | "plotter" | "linesart" | "vectorizer" | "manual" | "opencv" | "gcode" | "wasm" | "lua" | "ai" | "svg" | "print" | "analisi";
   glyph: string;
   shortLabel: string;
   tooltip: string;
 }
 
 export const nodePalette: NodePaletteItem[] = [
+  { type: "tools/analisi/astrazione-strutturale", category: "analisi", glyph: "AST", shortLabel: "Astrazione", tooltip: "ASTRAZIONE STRUTTURALE: ricostruisce l'immagine in piani cromatici; output image, SVG e geometria dei piani." },
+  { type: "tools/analisi/grammatica_3", category: "analisi", glyph: "GRA", shortLabel: "Grammatica 3", tooltip: "GRAMMATICA 3: analisi tonale, bordi, palette, salienza e composizione; output rapporto strutturato e mappe raster separate." },
   ...openCvOperationSpecs.map((spec) => ({
     type: `tools/opencv/${spec.id}`,
     category: "opencv" as const,
@@ -62,7 +64,7 @@ export const nodePalette: NodePaletteItem[] = [
   { type: "tools/focus/sharpen", category: "focus", glyph: "SHP", shortLabel: "Sharpen", tooltip: "SHARPEN: aumenta nitidezza con preset e amount." },
   { type: "tools/focus/sobel", category: "focus", glyph: "SBL", shortLabel: "Sobel", tooltip: "SOBEL: edge detection con modalita magnitude/horizontal/vertical/threshold." },
   { type: "tools/basic/rotatePanZoom", category: "basic", glyph: "RPZ", shortLabel: "RPZ", tooltip: "ROTATE PAN ZOOM: ruota, zooma e croppa con pan sliders e bird-eye della zona di crop." },
-  { type: "tools/basic/scale", category: "basic", glyph: "SCL", shortLabel: "Scale", tooltip: "SCALE: ridimensiona l'immagine in percentuale." },
+  { type: "tools/basic/scale", category: "basic", glyph: "SCL", shortLabel: "Scale", tooltip: "SCALE: imposta larghezza o altezza in pixel e ridimensiona mantenendo le proporzioni." },
   { type: "tools/basic/rotate", category: "basic", glyph: "ROT", shortLabel: "Rotate", tooltip: "ROTATE: ruota l'immagine dell'angolo impostato." },
   { type: "tools/basic/crop", category: "basic", glyph: "CRP", shortLabel: "Crop", tooltip: "CROP: ritaglia una zona dell'immagine regolando origine, larghezza e altezza in percentuale." },
   { type: "tools/colors/brightness-contrast", category: "colors", glyph: "B/C", shortLabel: "Bri/Con", tooltip: "BRIGHTNESS/CONTRAST: regola luminosita e contrasto." },

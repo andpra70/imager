@@ -11,6 +11,7 @@ import { COMIC_MASTER_PRESETS, PHOTOGRAPHY_MASTER_PRESETS } from "./famousArtist
 import { BOUDOIR_GLAMOUR_PRESETS, FASHION_80S_90S_PRESETS, FASHION_DECADES_PRESETS, FETISH_UNDERGROUND_PRESETS, NEWTON_FASHION_CIRCLE_PRESETS, VOGUE_HIGH_FASHION_PRESETS } from "./fashionPhotographyPresets";
 import { BAROQUE_PAINTERS, EIGHTEENTH_ROMANTIC_REALIST_PAINTERS, IMPRESSIONIST_POSTIMPRESSIONIST_PAINTERS, MEDIEVAL_RENAISSANCE_PAINTERS, MODERN_AVANT_GARDE_PAINTERS, SURREALIST_PAINTERS, TWENTIETH_CENTURY_PAINTERS } from "./famousPaintersPresets";
 import { ADULT_GENRE_PRESETS, ADULT_MASTER_PRESETS, ADULT_STYLE_PRESETS, ADULT_SUBGENRE_PRESETS } from "./adultPresets";
+import { ENHANCE_IMAGE_PRESETS } from "./enhancePresets";
 
 export interface KleinStyleSubgenre {
   id: string;
@@ -41,6 +42,7 @@ const digitalIds = ids(DIGITAL_ILLUSTRATION_PRESETS);
 const photoIds = ids(PHOTO_CINEMA_PRESETS);
 const materialIds = ids(MATERIAL_AND_CRAFT_PRESETS);
 const adultIds = ids(ADULT_STYLE_PRESETS);
+const enhanceIds = ids(ENHANCE_IMAGE_PRESETS);
 
 const baseGroups: Record<string, string> = {
   custom: "custom", "line-art": "drawing", engraving: "drawing", woodcut: "drawing", linocut: "drawing", drypoint: "drawing",
@@ -52,6 +54,7 @@ const baseGroups: Record<string, string> = {
 };
 
 function genreFor(style: KleinStylePreset) {
+  if (enhanceIds.has(style.id)) return "enhance";
   if (adultIds.has(style.id)) return "adult";
   if (drawingIds.has(style.id)) return "drawing";
   if (paintingIds.has(style.id)) return "painting";
@@ -63,6 +66,13 @@ function genreFor(style: KleinStylePreset) {
 }
 
 const groupSets: Record<string, Array<{ id: string; label: string; ids: Set<string> }>> = {
+  enhance: [
+    { id: "correction", label: "Correzioni fotografiche", ids: new Set(["enhance-auto", "enhance-exposure", "enhance-color", "enhance-background"]) },
+    { id: "detail", label: "Rumore, dettaglio e restauro", ids: new Set(["enhance-denoise", "enhance-detail", "enhance-deblur", "enhance-vintage"]) },
+    { id: "portrait", label: "Ritratto, beauty e glamour", ids: new Set(["enhance-portrait", "enhance-beauty", "enhance-glamour", "enhance-sensual-editorial"]) },
+    { id: "editorial", label: "Fashion e fotografia editoriale", ids: new Set(["enhance-fashion", "enhance-masterpiece", "enhance-film", "enhance-monochrome"]) },
+    { id: "scene", label: "Paesaggio, notte e prodotto", ids: new Set(["enhance-landscape", "enhance-night", "enhance-product", "enhance-architecture"]) },
+  ],
   drawing: [
     { id: "line", label: "Linea e inchiostro", ids: new Set(["line-art", "technical-pen", "ballpoint", "fountain-pen", "brush-ink", "contour", "blind-contour", "gesture"]) },
     { id: "dry", label: "Matita, gesso e pastello", ids: new Set(["pencil", "charcoal", "sanguine", "pastel", "silverpoint", "chalk", "soft-pastel", "oil-pastel", "colored-pencil", "marker"]) },
@@ -127,6 +137,7 @@ const groupSets: Record<string, Array<{ id: string; label: string; ids: Set<stri
 };
 
 const genreLabels: Record<string, string> = {
+  enhance: "Enhance image",
   custom: "Personalizzato", drawing: "Disegno e stampa", painting: "Pittura e movimenti", world: "Tradizioni dal mondo",
   digital: "Illustrazione digitale", photo: "Fotografia e cinema", material: "Materiali e artigianato",
   adult: "Erotico e pornografico · 18+",

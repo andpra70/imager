@@ -24,14 +24,14 @@ function svgPainterPixels(image:GraphImage){
 
 function num(node:PreviewAwareNode,label:string,key:keyof VectorizerOptions,min:number,max:number,step=1,initial=vectorizerDefaults[key]){
   node.properties[key]=initial;
-  node.addWidget("slider",label,initial,value=>{node.properties[key]=Number(value);notifyGraphStateChange(node)},{min,max,step,precision:step<1?2:0});
+  node.addWidget("slider",label,initial,value=>{node.properties[key]=key==="colors"?Math.max(2,Math.min(64,Math.round(Number(value)))):Number(value);notifyGraphStateChange(node)},{min,max,step,precision:step<1?2:0});
 }
 
 function addControls(node:PreviewAwareNode,spec:VectorizerSpec){
   if(spec.id==="imagetracer"){num(node,"Colors","colors",2,64);num(node,"Line error","simplify",0,10,.1);num(node,"Path omit","minSize",0,50)}
-  else if(spec.id==="quadtree"||spec.id==="quadtree-1"){if(spec.id==="quadtree-1")num(node,"Palette colors","colors",1,24,1,12);num(node,"Variance","threshold",spec.id==="quadtree-1"?100:10,5000,spec.id==="quadtree-1"?50:10,spec.id==="quadtree-1"?1000:vectorizerDefaults.threshold);num(node,"Min size","minSize",2,spec.id==="quadtree-1"?32:64,1,spec.id==="quadtree-1"?8:vectorizerDefaults.minSize)}
+  else if(spec.id==="quadtree"||spec.id==="quadtree-1"){if(spec.id==="quadtree-1")num(node,"Palette colors","colors",2,64,1,12);num(node,"Variance","threshold",spec.id==="quadtree-1"?100:10,5000,spec.id==="quadtree-1"?50:10,spec.id==="quadtree-1"?1000:vectorizerDefaults.threshold);num(node,"Min size","minSize",2,spec.id==="quadtree-1"?32:64,1,spec.id==="quadtree-1"?8:vectorizerDefaults.minSize)}
   else if(spec.id==="crosshatcher"){num(node,"Darkness","threshold",0,255);num(node,"Spacing","minSize",2,32);num(node,"Max paths","maxPaths",100,10000,100);num(node,"Line width","lineWidth",.1,10,.1)}
-  else if(spec.id.startsWith("painter-")){num(node,"Colors","colors",2,128,1,spec.id==="painter-1"?64:32);num(node,"Scale","scale",1,5,.5);num(node,"Brush size","minSize",1,20,1,spec.id==="painter-1"?3:4);if(spec.id==="painter-6"||spec.id==="painter-best")num(node,"Jitter","jitter",0,15);num(node,"Max strokes","maxPaths",100,20000,100)}
+  else if(spec.id.startsWith("painter-")){num(node,"Colors","colors",2,64,1,spec.id==="painter-1"?64:32);num(node,"Scale","scale",1,5,.5);num(node,"Brush size","minSize",1,20,1,spec.id==="painter-1"?3:4);if(spec.id==="painter-6"||spec.id==="painter-best")num(node,"Jitter","jitter",0,15);num(node,"Max strokes","maxPaths",100,20000,100)}
   else if(spec.id.startsWith("scribbler")){num(node,"Light threshold","threshold",150,254,1,spec.id==="scribbler"?235:250);num(node,"Color","lighten",0,100,1,20);num(node,"Opacity","opacity",.05,1,.01,.1);num(node,"Stroke max","strokeLength",20,300,1,80);num(node,"Spacing","minSize",2,20);num(node,"Max paths","maxPaths",100,10000,100)}
   else if(spec.id==="svg-painter"){num(node,"Levels","levels",1,20);num(node,"Simplify","simplify",0,5,.1);num(node,"Line width","lineWidth",.1,20,.1)}
   else{num(node,"Levels","levels",1,20);num(node,"Simplify","simplify",0,5,.1);num(node,"Line width","lineWidth",.1,10,.1);num(node,"Max paths","maxPaths",100,10000,100)}

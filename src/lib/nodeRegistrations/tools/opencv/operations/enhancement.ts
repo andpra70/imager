@@ -38,9 +38,9 @@ function localContrast(cv:CvRuntime,source:any,params:OpenCvParams) {
 }
 
 function kmeansColors(cv:CvRuntime,source:any,params:OpenCvParams) {
-  const rgb=new cv.Mat();cv.cvtColor(source,rgb,cv.COLOR_RGBA2RGB);const count=rgb.rows*rgb.cols,samples=new cv.Mat(count,3,cv.CV_32F);
+  const rgb=new cv.Mat();cv.cvtColor(source,rgb,cv.COLOR_RGBA2RGB);const count=rgb.rows*rgb.cols;if(count<2){rgb.delete();return source.clone();}const samples=new cv.Mat(count,3,cv.CV_32F);
   for(let index=0;index<count;index++){samples.data32F[index*3]=rgb.data[index*3];samples.data32F[index*3+1]=rgb.data[index*3+1];samples.data32F[index*3+2]=rgb.data[index*3+2];}
-  const labels=new cv.Mat(),centers=new cv.Mat(),clusters=Math.max(2,Math.min(32,Math.round(numberParam(params,"clusters",8)))),iterations=Math.max(1,Math.round(numberParam(params,"iterations",10))),attempts=Math.max(1,Math.round(numberParam(params,"attempts",3)));
+  const labels=new cv.Mat(),centers=new cv.Mat(),clusters=Math.max(2,Math.min(64,Math.round(numberParam(params,"clusters",8)),count)),iterations=Math.max(1,Math.round(numberParam(params,"iterations",10))),attempts=Math.max(1,Math.round(numberParam(params,"attempts",3)));
   const criteria=new cv.TermCriteria(cv.TermCriteria_EPS+cv.TermCriteria_MAX_ITER,iterations,1);cv.kmeans(samples,clusters,labels,criteria,attempts,cv.KMEANS_PP_CENTERS,centers);
   const result=new cv.Mat(rgb.rows,rgb.cols,cv.CV_8UC3);for(let index=0;index<count;index++){const cluster=labels.data32S[index];result.data[index*3]=centers.data32F[cluster*3];result.data[index*3+1]=centers.data32F[cluster*3+1];result.data[index*3+2]=centers.data32F[cluster*3+2];}
   rgb.delete();samples.delete();labels.delete();centers.delete();return result;

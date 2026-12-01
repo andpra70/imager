@@ -49,7 +49,7 @@ export const openCvOperationSpecs: OpenCvOperationSpec[] = [
   {id:"white-balance",label:"White Balance",glyph:"WB",description:"Bilanciamento automatico del bianco Gray World con intensità regolabile.",controls:[slider("strength","Intensità",100,0,100,1)]},
   {id:"denoise",label:"Denoise",glyph:"DNS",description:"Riduzione del rumore cromatico preservando i bordi.",controls:[slider("strength","Intensità",10,1,30,1),slider("colorStrength","Colore",10,1,30,1),slider("template","Template",7,3,15,2),slider("search","Search",21,7,35,2)]},
   {id:"local-contrast",label:"Local Contrast",glyph:"LCT",description:"Contrasto locale CLAHE applicato alla luminanza Lab.",controls:[slider("clipLimit","Clip limit",2,.1,10,.1),slider("tiles","Tiles",8,2,32,1)]},
-  {id:"kmeans",label:"K-Means",glyph:"KMC",description:"Quantizzazione cromatica mediante clustering K-Means.",controls:[slider("clusters","Colori",8,2,32,1),slider("iterations","Iterazioni",10,1,30,1),slider("attempts","Tentativi",3,1,10,1)]},
+  {id:"kmeans",label:"K-Means",glyph:"KMC",description:"Quantizzazione cromatica mediante clustering K-Means.",controls:[slider("clusters","Colori",8,2,64,1),slider("iterations","Iterazioni",10,1,30,1),slider("attempts","Tentativi",3,1,10,1)]},
   {id:"box-blur",label:"Box Blur",glyph:"BBL",description:"Filtro media normalizzato.",controls:[slider("kernel","Kernel",5,1,51,2)]},
   {id:"gaussian-blur",label:"Gaussian",glyph:"GBL",description:"Sfocatura gaussiana.",controls:[slider("kernel","Kernel",5,1,51,2),slider("sigma","Sigma",0,0,20,.1)]},
   {id:"median-blur",label:"Median",glyph:"MBL",description:"Filtro mediano robusto al rumore impulsivo.",controls:[slider("kernel","Kernel",5,1,31,2)]},

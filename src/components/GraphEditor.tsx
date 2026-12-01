@@ -56,6 +56,7 @@ interface GraphNodeInstance {
   preview?: unknown;
   connect: (slot: number, targetNode: GraphNodeInstance, targetSlot: number) => void;
   refreshPreviewLayout?: () => void;
+  onDropFile?: (file: File) => void;
 }
 
 interface GraphRuntime extends InstanceType<typeof LGraph> {
@@ -703,6 +704,17 @@ function GraphEditor() {
     const onCanvasImageDrop = (event: DragEvent) => {
       const file = getDroppedImageFile(event);
       if (!file || !runtimeCanvas.graph) return;
+
+      const [canvasX, canvasY] = runtimeCanvas.convertEventToCanvasOffset(event);
+      const targetNode = runtimeGraph.getNodeOnPos(canvasX, canvasY) as GraphNodeInstance | null;
+      if (targetNode?.type === "input/image" && targetNode.onDropFile) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        targetNode.onDropFile(file);
+        restartGraphWithAdaptiveTick();
+        persistGraph(`Immagine “${file.name}” caricata nel nodo INPUT.`);
+        return;
+      }
 
       event.preventDefault();
       event.stopImmediatePropagation();

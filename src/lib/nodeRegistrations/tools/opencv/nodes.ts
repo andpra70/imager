@@ -6,7 +6,7 @@ import { defaultParams, openCvOperationSpecs, type OpenCvControl, type OpenCvOpe
 import { runOpenCvJob, type OpenCvWorkerJob } from "./workerPool";
 
 function addControl(node:PreviewAwareNode,control:OpenCvControl){
-  const update=(value:number|string|boolean)=>{node.properties[control.key]=control.type==="slider"?Number(value):control.type==="toggle"?Boolean(value):value;notifyGraphStateChange(node);};
+  const update=(value:number|string|boolean)=>{node.properties[control.key]=control.type==="slider"?control.step===1?clamp(Math.round(Number(value)),control.min,control.max):Number(value):control.type==="toggle"?Boolean(value):value;notifyGraphStateChange(node);};
   if(control.type==="slider")node.addWidget("slider",control.label,control.defaultValue,update,{min:control.min,max:control.max,step:control.step,precision:control.step<1?2:0});
   else if(control.type==="toggle")node.addWidget("toggle",control.label,control.defaultValue,update);
   else node.addWidget("combo",control.label,control.defaultValue,update,{values:control.values});
