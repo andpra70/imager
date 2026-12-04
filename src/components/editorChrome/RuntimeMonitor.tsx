@@ -11,6 +11,11 @@ interface HeapUsage {
   limit: number;
 }
 
+interface DomUsage {
+  elements: number;
+  bodyChildren: number;
+}
+
 interface PerformanceWithMemory extends Performance {
   memory?: { usedJSHeapSize: number; jsHeapSizeLimit: number };
 }
@@ -20,6 +25,13 @@ function readHeapUsage(): HeapUsage | null {
   return memory && Number.isFinite(memory.usedJSHeapSize) && Number.isFinite(memory.jsHeapSizeLimit)
     ? { used: memory.usedJSHeapSize, limit: memory.jsHeapSizeLimit }
     : null;
+}
+
+function readDomUsage(): DomUsage {
+  return {
+    elements: document.getElementsByTagName("*").length,
+    bodyChildren: document.body?.childElementCount ?? 0,
+  };
 }
 
 function formatBytes(bytes: number) {
@@ -40,9 +52,13 @@ function formatDuration(milliseconds: number) {
 export default function RuntimeMonitor({ graphProgress }: RuntimeMonitorProps) {
   const workers = useSyncExternalStore(subscribeRuntimeDiagnostics, getRuntimeDiagnosticsSnapshot, getRuntimeDiagnosticsSnapshot);
   const [heap, setHeap] = useState(readHeapUsage);
+  const [dom, setDom] = useState(readDomUsage);
 
   useEffect(() => {
-    const timer = window.setInterval(() => setHeap(readHeapUsage()), 2000);
+    const timer = window.setInterval(() => {
+      setHeap(readHeapUsage());
+      setDom(readDomUsage());
+    }, 2000);
     return () => window.clearInterval(timer);
   }, []);
 
@@ -62,12 +78,17 @@ export default function RuntimeMonitor({ graphProgress }: RuntimeMonitorProps) {
   return (
     <div aria-label="Monitor risorse e prestazioni" className={`topbar-runtime-monitor ${level}`} role="group" tabIndex={0}>
       <span className="runtime-monitor-chip">{heap ? `${formatBytes(heap.used)} heap` : "RAM n/d"}</span>
+      <span className="runtime-monitor-chip">{dom.elements.toLocaleString("it-IT")} DOM</span>
       <span className="runtime-monitor-chip">{workers.busyWorkerCount}/{workers.workerCount} worker</span>
       <div className="runtime-monitor-popover" role="tooltip">
         <strong>Risorse runtime</strong>
         <div className="runtime-monitor-detail">
           <span>Heap JS</span>
           <b>{heap ? `${formatBytes(heap.used)} / ${formatBytes(heap.limit)}` : "Non esposto dal browser"}</b>
+        </div>
+        <div className="runtime-monitor-detail">
+          <span>Nodi DOM</span>
+          <b>{dom.elements.toLocaleString("it-IT")} elementi · {dom.bodyChildren} figli diretti del body</b>
         </div>
         <div className="runtime-monitor-detail">
           <span>Web Workers</span>
