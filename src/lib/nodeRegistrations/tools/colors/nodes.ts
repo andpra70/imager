@@ -2,9 +2,10 @@ import "../../../../vendor/bluenoise.js";
 import "../../../../vendor/pnnquant.js";
 import imagetracerRuntime, { type ImageTracerApi } from "../../../../vendor/imagetracer-runtime";
 import type { PnnQuantOptions, PnnQuantResult } from "../../../../vendor/pnnquant.js";
-import { blendGraphImages, brightnessContrastGraphImage, combineCmykChannels, combineRgbChannels, type BlendMode, drawImagePreview, graphImageToUint32Array, grayscaleGraphImage, invertGraphImage, splitCmykChannels, splitRgbChannels, thresholdGraphImage, uint32ArrayToGraphImage } from "../../../imageUtils";
+import { blendGraphImages, brightnessContrastGraphImage, combineCmykChannels, combineRgbChannels, type BlendMode, drawImagePreview, graphImageToUint32Array, grayscaleGraphImage, invertGraphImage, sabattierGraphImage, splitCmykChannels, splitRgbChannels, thresholdGraphImage, uint32ArrayToGraphImage } from "../../../imageUtils";
 import type { GraphImage } from "../../../../models/graphImage";
 import type { GraphPalette } from "../../../../models/graphPalette";
+import { SABATTIER_DEFAULTS, type SabattierOptions } from "../../../../models/imageEffects";
 import type { LiteNode, PreviewAwareNode } from "../../shared";
 import { OptimizedToolNode, blendModeToCompositeOperation, buildHistogram, clamp, createToolTitle, type HalftoningMode, type HalftoningOptions, type HistogramChannel, type HistogramMode, hsv255ToRgb, notifyGraphStateChange, type LevelsMode, applyLevelsValue, formatExecutionInfo, getGraphImageSignature, halftoneGraphImage, paletteBufferToHexColors, refreshNode, rgbToHsv255 } from "../shared";
 
@@ -93,6 +94,33 @@ export class InvertToolNode extends OptimizedToolNode {
     context.font = "12px sans-serif";
     context.fillText(formatExecutionInfo(this.executionMs), 10, layout.footerTop + 12);
     context.restore();
+  }
+}
+
+export class SabattierToolNode extends OptimizedToolNode {
+  size: [number, number] = [280, 430];
+  preview: GraphImage | null = null;
+  constructor() {
+    super();
+    const node = this as unknown as PreviewAwareNode & SabattierToolNode;
+    node.title = createToolTitle("Sabattier Solarization");
+    node.properties = { ...SABATTIER_DEFAULTS };
+    node.addInput("image", "image"); node.addOutput("image", "image");
+    const slider = (label: string, key: keyof SabattierOptions, min: number, max: number, step: number) => node.addWidget("slider", label, Number(node.properties[key]), value => { node.properties[key] = Number(value); notifyGraphStateChange(node); }, { min, max, step, precision: step < 1 ? 2 : 0 });
+    slider("Threshold", "threshold", 0, 1, 0.01); slider("Softness", "softness", 0.01, 0.5, 0.01); slider("Strength", "strength", 0, 1, 0.01); slider("Contrast", "contrast", 0.25, 3, 0.05);
+    node.addWidget("toggle", "Invert highlights", true, value => { node.properties.invertHighlights = Boolean(value); notifyGraphStateChange(node); });
+    node.refreshPreviewLayout = () => refreshNode(node, node.preview); node.refreshPreviewLayout();
+  }
+  onExecute(this: PreviewAwareNode & SabattierToolNode) {
+    const start = performance.now(), input = this.getInputData(0);
+    if (!input) { this.preview = null; this.completeOptimizedExecution(start); this.resetOptimizedCache(); this.setOutputData(0, null); this.refreshPreviewLayout(); return; }
+    const options = { ...SABATTIER_DEFAULTS, ...this.properties } as SabattierOptions;
+    const signature = getGraphImageSignature(input), optionsSignature = JSON.stringify(options);
+    if (this.canReuseOptimizedResult(signature, optionsSignature)) { this.setOutputData(0, this.preview); this.refreshPreviewLayout(); return; }
+    this.preview = sabattierGraphImage(input, options); this.completeOptimizedExecution(start, signature, optionsSignature); this.setOutputData(0, this.preview); this.refreshPreviewLayout();
+  }
+  onDrawBackground(this: PreviewAwareNode & SabattierToolNode, context: CanvasRenderingContext2D) {
+    const layout = drawImagePreview(context, this, this.preview, { footerLines: 1 }); context.save(); context.fillStyle = "rgba(255,255,255,.65)"; context.font = "12px sans-serif"; context.fillText(formatExecutionInfo(this.executionMs), 10, layout.footerTop + 12); context.restore();
   }
 }
 

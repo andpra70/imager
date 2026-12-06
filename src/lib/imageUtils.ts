@@ -93,6 +93,52 @@ export function drawSourceToCanvas(source: CanvasImageSource): GraphImage {
   });
 }
 
+export function sabattierGraphImage(source: GraphImage, options: import("../models/imageEffects").SabattierOptions): GraphImage {
+  return applyPixelTransform(source, (data) => {
+    const threshold = Math.max(0.01, options.threshold);
+    const softness = Math.max(0.005, options.softness);
+    const strength = Math.max(0, Math.min(1, options.strength));
+    const contrast = Math.max(0.1, options.contrast);
+    for (let i = 0; i < data.length; i += 4) {
+      const luminance = (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
+      const t = Math.max(0, Math.min(1, (luminance - (threshold - softness)) / (2 * softness)));
+      const solarized = options.invertHighlights
+        ? luminance + (1 - 2 * luminance) * t
+        : luminance + (1 - 2 * luminance) * (1 - t);
+      const outputLuma = Math.max(0, Math.min(1, ((luminance + (solarized - luminance) * strength - 0.5) * contrast) + 0.5));
+      const ratio = luminance > 0.001 ? outputLuma / luminance : 0;
+      data[i] = Math.min(255, data[i] * ratio);
+      data[i + 1] = Math.min(255, data[i + 1] * ratio);
+      data[i + 2] = Math.min(255, data[i + 2] * ratio);
+    }
+  });
+}
+
+export function blownGlassGraphImage(source: GraphImage, options: import("../models/imageEffects").BlownGlassOptions): GraphImage {
+  const width = source.width, height = source.height;
+  const output = createCanvas({ width, height });
+  const sourceContext = source.getContext("2d", { willReadFrequently: true });
+  const outputContext = output.getContext("2d", { willReadFrequently: true });
+  if (!sourceContext || !outputContext) return source;
+  const original = sourceContext.getImageData(0, 0, width, height);
+  const result = outputContext.createImageData(width, height);
+  const data = original.data, target = result.data;
+  const cell = Math.max(8, options.scale);
+  const amplitude = options.distortion * (0.2 + options.detail * 1.8);
+  const smoothness = Math.max(0, Math.min(1, options.smoothness));
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const nx = x / cell, ny = y / cell;
+    const waveX = Math.sin(ny * 2.4 + Math.sin(nx * 1.7) * smoothness) + Math.sin(ny * 5.1 + nx * 1.3) * (1 - smoothness) * 0.45;
+    const waveY = Math.cos(nx * 2.2 + Math.sin(ny * 1.9) * smoothness) + Math.cos(nx * 4.7 - ny * 1.1) * (1 - smoothness) * 0.45;
+    const sx = Math.max(0, Math.min(width - 1, Math.round(x + waveX * amplitude)));
+    const sy = Math.max(0, Math.min(height - 1, Math.round(y + waveY * amplitude)));
+    const si = (sy * width + sx) * 4, di = (y * width + x) * 4;
+    target[di] = data[si]; target[di + 1] = data[si + 1]; target[di + 2] = data[si + 2]; target[di + 3] = data[si + 3];
+  }
+  outputContext.putImageData(result, 0, 0);
+  return output;
+}
+
 export function graphImageToUint32Array(source: GraphImage) {
   return with2dContext(source, (context) => {
     const imageData = context.getImageData(0, 0, source.width, source.height);

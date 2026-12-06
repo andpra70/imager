@@ -1,7 +1,8 @@
 import type { NodeCtor } from "../../shared";
-import { BlurToolNode, SharpenToolNode, SobelToolNode } from "./nodes";
+import { BlownGlassToolNode, BlurToolNode, SharpenToolNode, SobelToolNode } from "./nodes";
 
 export interface ToolFocusNodeCtors {
+  BlownGlassToolNode: NodeCtor;
   BlurToolNode: NodeCtor;
   SharpenToolNode: NodeCtor;
   SobelToolNode: NodeCtor;
@@ -9,6 +10,7 @@ export interface ToolFocusNodeCtors {
 
 export function createToolFocusNodeCtors(): ToolFocusNodeCtors {
   return {
+    BlownGlassToolNode: BlownGlassToolNode as NodeCtor,
     BlurToolNode: BlurToolNode as NodeCtor,
     SharpenToolNode: SharpenToolNode as NodeCtor,
     SobelToolNode: SobelToolNode as NodeCtor,

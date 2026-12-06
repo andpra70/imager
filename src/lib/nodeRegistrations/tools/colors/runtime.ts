@@ -1,6 +1,7 @@
 import type { NodeCtor } from "../../shared";
 import {
   InvertToolNode,
+  SabattierToolNode,
   GrayscaleToolNode,
   ThresholdToolNode,
   HalftoningToolNode,
@@ -22,6 +23,7 @@ import { mosaicNodeCtors } from "./mosaic";
 
 export interface ToolColorsNodeCtors {
   InvertToolNode: NodeCtor;
+  SabattierToolNode: NodeCtor;
   GrayscaleToolNode: NodeCtor;
   ThresholdToolNode: NodeCtor;
   HalftoningToolNode: NodeCtor;
@@ -47,6 +49,7 @@ export interface ToolColorsNodeCtors {
 export function createToolColorsNodeCtors(): ToolColorsNodeCtors {
   return {
     InvertToolNode: InvertToolNode as NodeCtor,
+    SabattierToolNode: SabattierToolNode as NodeCtor,
     GrayscaleToolNode: GrayscaleToolNode as NodeCtor,
     ThresholdToolNode: ThresholdToolNode as NodeCtor,
     HalftoningToolNode: HalftoningToolNode as NodeCtor,

@@ -3,6 +3,7 @@ import { mosaicSpecs } from "./mosaic";
 
 interface ColorToolNodeCtors {
   InvertToolNode: NodeCtor;
+  SabattierToolNode: NodeCtor;
   GrayscaleToolNode: NodeCtor;
   ThresholdToolNode: NodeCtor;
   HalftoningToolNode: NodeCtor;
@@ -27,6 +28,7 @@ interface ColorToolNodeCtors {
 
 export function registerColorToolNodes(registerNodeType: RegisterNodeTypeFn, ctors: ColorToolNodeCtors) {
   registerNodeType("tools/colors/invert", ctors.InvertToolNode);
+  registerNodeType("tools/colors/sabattier", ctors.SabattierToolNode);
   registerNodeType("tools/colors/grayscale", ctors.GrayscaleToolNode);
   registerNodeType("tools/colors/threshold", ctors.ThresholdToolNode);
   registerNodeType("tools/colors/halftoning", ctors.HalftoningToolNode);

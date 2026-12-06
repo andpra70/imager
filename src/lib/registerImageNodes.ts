@@ -123,6 +123,7 @@ export function registerImageNodes() {
   });
 
   registerFocusToolNodes(registerNodeType, {
+    BlownGlassToolNode: focusToolCtors.BlownGlassToolNode,
     BlurToolNode: focusToolCtors.BlurToolNode,
     SharpenToolNode: focusToolCtors.SharpenToolNode,
     SobelToolNode: focusToolCtors.SobelToolNode,
@@ -130,6 +131,7 @@ export function registerImageNodes() {
 
   registerColorToolNodes(registerNodeType, {
     InvertToolNode: colorsToolCtors.InvertToolNode,
+    SabattierToolNode: colorsToolCtors.SabattierToolNode,
     GrayscaleToolNode: colorsToolCtors.GrayscaleToolNode,
     ThresholdToolNode: colorsToolCtors.ThresholdToolNode,
     HalftoningToolNode: colorsToolCtors.HalftoningToolNode,
@@ -176,6 +178,7 @@ export function registerImageNodes() {
     MatitaToolNode: artToolCtors.MatitaToolNode,
     JapaneseBrushToolNode: artToolCtors.JapaneseBrushToolNode,
     ShodoToolNode: artToolCtors.ShodoToolNode,
+    SaulLeiterRainToolNode: artToolCtors.SaulLeiterRainToolNode,
   });
 
   registerAiToolNodes(registerNodeType, {

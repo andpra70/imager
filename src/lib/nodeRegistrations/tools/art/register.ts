@@ -24,6 +24,7 @@ interface ArtToolNodeCtors {
   MatitaToolNode: NodeCtor;
   JapaneseBrushToolNode: NodeCtor;
   ShodoToolNode: NodeCtor;
+  SaulLeiterRainToolNode: NodeCtor;
 }
 
 export function registerArtToolNodes(registerNodeType: RegisterNodeTypeFn, ctors: ArtToolNodeCtors) {
@@ -50,4 +51,5 @@ export function registerArtToolNodes(registerNodeType: RegisterNodeTypeFn, ctors
   registerNodeType("tools/art/matita", ctors.MatitaToolNode);
   registerNodeType("tools/art/japanese-brush", ctors.JapaneseBrushToolNode);
   registerNodeType("tools/art/shodo", ctors.ShodoToolNode);
+  registerNodeType("tools/art/saul-leiter-rain", ctors.SaulLeiterRainToolNode);
 }

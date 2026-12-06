@@ -23,6 +23,7 @@ import {
   MatitaToolNode,
   JapaneseBrushToolNode,
   ShodoToolNode,
+  SaulLeiterRainToolNode,
 } from "./nodes";
 
 export interface ToolArtNodeCtors {
@@ -49,6 +50,7 @@ export interface ToolArtNodeCtors {
   MatitaToolNode: NodeCtor;
   JapaneseBrushToolNode: NodeCtor;
   ShodoToolNode: NodeCtor;
+  SaulLeiterRainToolNode: NodeCtor;
 }
 
 export function createToolArtNodeCtors(): ToolArtNodeCtors {
@@ -76,5 +78,6 @@ export function createToolArtNodeCtors(): ToolArtNodeCtors {
     MatitaToolNode: MatitaToolNode as NodeCtor,
     JapaneseBrushToolNode: JapaneseBrushToolNode as NodeCtor,
     ShodoToolNode: ShodoToolNode as NodeCtor,
+    SaulLeiterRainToolNode: SaulLeiterRainToolNode as NodeCtor,
   };
 }

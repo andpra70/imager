@@ -50,6 +50,7 @@ import {
 import { OptimizedToolNode } from "../shared";
 export { JapaneseBrushToolNode } from "./japaneseBrush";
 export { ShodoToolNode } from "./shodo";
+export { SaulLeiterRainToolNode } from "./saulLeiter";
 
 export class OilToolNode extends OptimizedToolNode {
   size: [number, number] = [280, 360];

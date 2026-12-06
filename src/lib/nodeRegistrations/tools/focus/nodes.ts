@@ -1,5 +1,6 @@
-import { blurGraphImage, drawImagePreview } from "../../../imageUtils";
+import { blownGlassGraphImage, blurGraphImage, drawImagePreview } from "../../../imageUtils";
 import type { GraphImage } from "../../../../models/graphImage";
+import { BLOWN_GLASS_DEFAULTS, type BlownGlassOptions } from "../../../../models/imageEffects";
 import type { PreviewAwareNode } from "../../shared";
 import {
   clamp,
@@ -12,6 +13,31 @@ import {
   sobelGraphImage,
 } from "../shared";
 import { OptimizedToolNode } from "../shared";
+
+export class BlownGlassToolNode extends OptimizedToolNode {
+  size: [number, number] = [280, 400];
+  preview: GraphImage | null = null;
+  constructor() {
+    super();
+    const node = this as unknown as PreviewAwareNode & BlownGlassToolNode;
+    node.title = createToolTitle("Blown Glass"); node.properties = { ...BLOWN_GLASS_DEFAULTS };
+    node.addInput("image", "image"); node.addOutput("image", "image");
+    const slider = (label: string, key: keyof BlownGlassOptions, min: number, max: number, step: number) => node.addWidget("slider", label, Number(node.properties[key]), value => { node.properties[key] = Number(value); notifyGraphStateChange(node); }, { min, max, step, precision: step < 1 ? 2 : 0 });
+    slider("Distortion", "distortion", 0, 40, 0.5); slider("Cell scale", "scale", 8, 100, 1); slider("Detail", "detail", 0, 1, 0.01); slider("Smoothness", "smoothness", 0, 1, 0.01);
+    node.refreshPreviewLayout = () => refreshNode(node, node.preview); node.refreshPreviewLayout();
+  }
+  onExecute(this: PreviewAwareNode & BlownGlassToolNode) {
+    const start = performance.now(), input = this.getInputData(0);
+    if (!input) { this.preview = null; this.completeOptimizedExecution(start); this.resetOptimizedCache(); this.setOutputData(0, null); this.refreshPreviewLayout(); return; }
+    const options = { ...BLOWN_GLASS_DEFAULTS, ...this.properties } as BlownGlassOptions;
+    const signature = getGraphImageSignature(input), optionsSignature = JSON.stringify(options);
+    if (this.canReuseOptimizedResult(signature, optionsSignature)) { this.setOutputData(0, this.preview); this.refreshPreviewLayout(); return; }
+    this.preview = blownGlassGraphImage(input, options); this.completeOptimizedExecution(start, signature, optionsSignature); this.setOutputData(0, this.preview); this.refreshPreviewLayout();
+  }
+  onDrawBackground(this: PreviewAwareNode & BlownGlassToolNode, context: CanvasRenderingContext2D) {
+    const layout = drawImagePreview(context, this, this.preview, { footerLines: 1 }); context.save(); context.fillStyle = "rgba(255,255,255,.65)"; context.font = "12px sans-serif"; context.fillText(formatExecutionInfo(this.executionMs), 10, layout.footerTop + 12); context.restore();
+  }
+}
 
 export class BlurToolNode extends OptimizedToolNode {
   size: [number, number] = [280, 320];
