@@ -204,6 +204,11 @@ function GraphEditor() {
     graphCanvasRef.current?.setDirty(true, true);
   };
 
+  useEffect(() => {
+    const graph = graphRef.current as (GraphRuntime & { projectName?: string }) | null;
+    if (graph) graph.projectName = projectName;
+  }, [projectName]);
+
   const applyViewportState = (viewportState: SerializedViewportState | null) => {
     const graphCanvas = graphCanvasRef.current;
     if (!graphCanvas || !viewportState) {
@@ -684,7 +689,8 @@ function GraphEditor() {
 
     registerImageNodes();
 
-    const graph = new LGraph();
+    const graph = new LGraph() as GraphRuntime & { projectName?: string };
+    graph.projectName = projectName;
     const graphCanvas = new LGraphCanvas(canvasElement, graph);
     const runtimeGraph = graph as GraphRuntime;
     const runtimeCanvas = graphCanvas as GraphCanvasRuntime;

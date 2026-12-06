@@ -6,6 +6,7 @@ export interface ExportableNodeOutput {
 export interface ExportableNode {
   title?: string;
   type?: string;
+  graph?: { projectName?: string };
   outputs?: ExportableNodeOutput[];
   getOutputData(slot: number): unknown;
 }
@@ -30,7 +31,9 @@ function stringFormat(name: string, type: string, value: string) {
 }
 
 export function exportNodeOutputs(node: ExportableNode) {
-  const baseName = safeName(node.title || node.type || "node-output");
+  const projectName = safeName(node.graph?.projectName || "plotterfun");
+  const nodeName = safeName(node.title || node.type || "node-output");
+  const baseName = `${projectName}-${nodeName}`;
   let exported = 0;
   (node.outputs ?? []).forEach((output, slot) => {
     const value = node.getOutputData(slot);
