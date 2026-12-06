@@ -207,6 +207,7 @@ export function registerImageNodes() {
 
   registerGraphicToolNodes(registerNodeType, {
     GraphicSketchToolNode: graphicToolCtors.GraphicSketchToolNode,
+    GraphicPenConvergenceToolNode: graphicToolCtors.GraphicPenConvergenceToolNode,
     GraphicPencilToolNode: graphicToolCtors.GraphicPencilToolNode,
     GraphicTonalShadingToolNode: graphicToolCtors.GraphicTonalShadingToolNode,
     GraphicHatchingToolNode: graphicToolCtors.GraphicHatchingToolNode,

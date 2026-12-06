@@ -3138,6 +3138,7 @@ export async function generateSketchSvg(
     errorStabilityDelta?: number;
     errorStabilityChecks?: number;
     errorCheckEvery?: number;
+    continuousLine?: boolean;
   },
   shouldCancel?: () => boolean,
   onProgress?: (progress: number, status: string) => void,
@@ -3265,6 +3266,7 @@ export async function generateSketchSvg(
     Number.isFinite(options.minError ?? NaN) ||
     Number.isFinite(options.errorStabilityDelta ?? NaN) ||
     Number.isFinite(options.errorStabilityChecks ?? NaN);
+  const continuousLine = options.continuousLine === true;
 
   const preview = document.createElement("canvas");
   preview.width = width;
@@ -3286,6 +3288,8 @@ export async function generateSketchSvg(
   const dX = [-1, -1, 1, 1, -1, 1, 0, 0];
   const dY = [-1, 0, -1, 0, 1, 1, -1, 1];
   const svgPaths: string[] = [];
+  let continuousSvgPath = "";
+  let lastContinuousPoint: { x: number; y: number } | null = null;
   let pathCount = 0;
   let lastYieldTime = performance.now();
   let iterations = 0;
@@ -3298,7 +3302,17 @@ export async function generateSketchSvg(
     if (shouldCancel?.()) {
       return null;
     }
-    const darkestCell = findDarkestCell();
+    let darkestCell = findDarkestCell();
+    if (continuousLine && lastContinuousPoint) {
+      let bestScore = Number.POSITIVE_INFINITY;
+      for (let cellIndex = 0; cellIndex < gridCount; cellIndex += 1) {
+        const gx = cellIndex % gridCols, gy = Math.floor(cellIndex / gridCols);
+        const cx = (gx + 0.5) * cellWidth, cy = (gy + 0.5) * cellHeight;
+        const distance = Math.hypot(cx - lastContinuousPoint.x, cy - lastContinuousPoint.y);
+        const score = gridAverage[cellIndex] + distance * 0.02;
+        if (score < bestScore) { bestScore = score; darkestCell = cellIndex; }
+      }
+    }
     const start = findDarkestPixelInCell(darkestCell);
     if (start.luminance > 245) {
       stopReason = "darkness_cleared";
@@ -3379,26 +3393,31 @@ export async function generateSketchSvg(
       continue;
     }
 
-    const maxPenDownDistance = 64;
     const subpaths: Array<Array<{ x: number; y: number }>> = [];
-    let currentSubpath: Array<{ x: number; y: number }> = [path[0]];
-    for (let i = 1; i < path.length; i += 1) {
-      const prev = path[i - 1];
-      const point = path[i];
-      const dx = point.x - prev.x;
-      const dy = point.y - prev.y;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      if (distance > maxPenDownDistance) {
-        if (currentSubpath.length >= 2) {
-          subpaths.push(currentSubpath);
+    const connectedPath = continuousLine && lastContinuousPoint ? [lastContinuousPoint, ...path] : path;
+    if (continuousLine) {
+      subpaths.push(connectedPath);
+    } else {
+      const maxPenDownDistance = 64;
+      let currentSubpath: Array<{ x: number; y: number }> = [path[0]];
+      for (let i = 1; i < path.length; i += 1) {
+        const prev = path[i - 1];
+        const point = path[i];
+        const dx = point.x - prev.x;
+        const dy = point.y - prev.y;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        if (distance > maxPenDownDistance) {
+          if (currentSubpath.length >= 2) {
+            subpaths.push(currentSubpath);
+          }
+          currentSubpath = [point];
+          continue;
         }
-        currentSubpath = [point];
-        continue;
+        currentSubpath.push(point);
       }
-      currentSubpath.push(point);
-    }
-    if (currentSubpath.length >= 2) {
-      subpaths.push(currentSubpath);
+      if (currentSubpath.length >= 2) {
+        subpaths.push(currentSubpath);
+      }
     }
 
     const touchedCells = new Set<number>();
@@ -3460,8 +3479,14 @@ export async function generateSketchSvg(
           .slice(1)
           .map((point) => `L${point.x.toFixed(2)},${point.y.toFixed(2)}`)
           .join(" ");
-      svgPaths.push(`<path d="${d}"/>`);
+      if (continuousLine) {
+        continuousSvgPath += continuousSvgPath ? ` ${d.slice(d.indexOf(" ") + 1)}` : d;
+      } else {
+        svgPaths.push(`<path d="${d}"/>`);
+      }
     }
+
+    if (continuousLine) lastContinuousPoint = path[path.length - 1];
 
     touchedCells.forEach((cellIndex) => {
       recomputeCellAverage(cellIndex);
@@ -3523,7 +3548,8 @@ export async function generateSketchSvg(
     stopReason = "darkness_cleared";
   }
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#FFFFFF"/><g fill="none" stroke="#000000" stroke-width="${lineWidth}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${lineAlpha.toFixed(4)}">${svgPaths.join("")}</g></svg>`;
+  const pathMarkup = continuousLine && continuousSvgPath ? `<path d="${continuousSvgPath}"/>` : svgPaths.join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="#FFFFFF"/><g fill="none" stroke="#000000" stroke-width="${lineWidth}" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="${lineAlpha.toFixed(4)}">${pathMarkup}</g></svg>`;
   onProgress?.(1, "ready");
   return { svg, preview, pathCount, iterations, finalError, stopReason, width, height };
 }

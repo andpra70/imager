@@ -3,6 +3,7 @@ import type { NodeCtor, RegisterNodeTypeFn } from "../../shared";
 interface GraphicToolNodeCtors {
   GraphicSketchToolNode: NodeCtor;
   GraphicPencilToolNode: NodeCtor;
+  GraphicPenConvergenceToolNode: NodeCtor;
   GraphicTonalShadingToolNode: NodeCtor;
   GraphicHatchingToolNode: NodeCtor;
   GraphicScumblingToolNode: NodeCtor;
@@ -13,6 +14,7 @@ interface GraphicToolNodeCtors {
 
 export function registerGraphicToolNodes(registerNodeType: RegisterNodeTypeFn, ctors: GraphicToolNodeCtors) {
   registerNodeType("tools/graphic/sketch", ctors.GraphicSketchToolNode);
+  registerNodeType("tools/graphic/pen-convergence", ctors.GraphicPenConvergenceToolNode);
   registerNodeType("tools/graphic/pencil", ctors.GraphicPencilToolNode);
   registerNodeType("tools/graphic/tonalShading", ctors.GraphicTonalShadingToolNode);
   registerNodeType("tools/graphic/hatching", ctors.GraphicHatchingToolNode);

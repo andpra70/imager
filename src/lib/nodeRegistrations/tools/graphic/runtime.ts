@@ -4,6 +4,7 @@ import {
   GraphicScumblingToolNode,
   GraphicCrosshatichingToolNode,
   GraphicPencilToolNode,
+  GraphicPenConvergenceToolNode,
   GraphicSketchToolNode,
   GraphicScribblingToolNode,
   GraphicTonalShadingToolNode,
@@ -13,6 +14,7 @@ import {
 export interface ToolGraphicNodeCtors {
   GraphicSketchToolNode: NodeCtor;
   GraphicPencilToolNode: NodeCtor;
+  GraphicPenConvergenceToolNode: NodeCtor;
   GraphicTonalShadingToolNode: NodeCtor;
   GraphicHatchingToolNode: NodeCtor;
   GraphicScumblingToolNode: NodeCtor;
@@ -25,6 +27,7 @@ export function createToolGraphicNodeCtors(): ToolGraphicNodeCtors {
   return {
     GraphicSketchToolNode: GraphicSketchToolNode as NodeCtor,
     GraphicPencilToolNode: GraphicPencilToolNode as NodeCtor,
+    GraphicPenConvergenceToolNode: GraphicPenConvergenceToolNode as NodeCtor,
     GraphicTonalShadingToolNode: GraphicTonalShadingToolNode as NodeCtor,
     GraphicHatchingToolNode: GraphicHatchingToolNode as NodeCtor,
     GraphicScumblingToolNode: GraphicScumblingToolNode as NodeCtor,

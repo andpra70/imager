@@ -183,6 +183,7 @@ export class GraphicSketchToolNode {
   lastSignature = "";
   lastOptionsSignature = "";
   renderToken = 0;
+  continuousLine = false;
 
   private setWidgetValue(this: GraphicSketchToolNode, name: string, value: unknown) {
     const widgets = (this as unknown as LiteNode).widgets;
@@ -273,9 +274,10 @@ export class GraphicSketchToolNode {
     }
   }
 
-  constructor() {
+  constructor(continuousLine = false) {
     const node = this as unknown as PreviewAwareNode & GraphicSketchToolNode;
-    node.title = createToolTitle("Graphic Sketch");
+    this.continuousLine = continuousLine;
+    node.title = createToolTitle(continuousLine ? "Pen Convergence" : "Graphic Sketch");
     node.properties = {
       preset: "medium",
       maxWidth: 980,
@@ -292,6 +294,7 @@ export class GraphicSketchToolNode {
       errorStabilityDelta: 0.03,
       errorStabilityChecks: 6,
       errorCheckEvery: 24,
+      continuousLine,
     };
     node.addInput("image", "image");
     node.addOutput("image", "image");
@@ -374,7 +377,7 @@ export class GraphicSketchToolNode {
       notifyGraphStateChange(node);
     }, { min: 1, max: 512, step: 1 });
     node.refreshPreviewLayout = () => refreshNode(node, node.preview, 5);
-    node.applyPreset("medium", false);
+    node.applyPreset(continuousLine ? "slow" : "medium", false);
     node.refreshPreviewLayout();
   }
 
@@ -417,6 +420,7 @@ export class GraphicSketchToolNode {
       errorStabilityDelta: clamp(Number(this.properties.errorStabilityDelta ?? 0.03), 0, 10),
       errorStabilityChecks: clamp(Math.round(Number(this.properties.errorStabilityChecks ?? 6)), 1, 64),
       errorCheckEvery: clamp(Math.round(Number(this.properties.errorCheckEvery ?? 24)), 1, 512),
+      continuousLine: this.continuousLine,
     };
     const signature = getGraphImageSignature(input);
     const optionsSignature = JSON.stringify(options);
@@ -510,6 +514,12 @@ export class GraphicSketchToolNode {
     context.fillText(`out ${this.outputWidth || "-"}x${this.outputHeight || "-"}`, 10, layout.footerTop + 66);
     context.fillText(formatExecutionInfo(this.executionMs), 10, layout.footerTop + 84);
     context.restore();
+  }
+}
+
+export class GraphicPenConvergenceToolNode extends GraphicSketchToolNode {
+  constructor() {
+    super(true);
   }
 }
 
